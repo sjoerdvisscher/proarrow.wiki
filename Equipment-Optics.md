@@ -1,10 +1,6 @@
-I've been chasing a definition of optics that would let identity and composition fall out for free, and would work uniformly whether the underlying world is $\mathbf{Set}$, a category of internal categories, or something enriched in a quantale. This post is that definition, its consequences, and its shadow as an actual Haskell library.
-
 ## The starting point
 
-Optics — lenses, prisms, traversals, and their menagerie of cousins — are usually presented as either concrete pairs of maps (`get`/`put`) or as existential profunctor encodings. Both presentations work, but neither one screams "this is the *right* definition" the way, say, a universal property does.
-
-Here's the universal-property version I want to argue for. Fix a **proarrow equipment**: a setting with two kinds of arrow, *tight* ones (functors, if you're in $\mathbb{P}\mathrm{rof}$) and *loose* ones (profunctors), plus a **companion** $`f_*`$ and **conjoint** $`f^*`$ attached to every tight arrow $f$, satisfying the expected unit/counit laws. Concretely, for $f\colon X \to C$:
+Fix a **proarrow equipment**: a setting with two kinds of arrow, *tight* ones (functors, if you're in $\mathbb{P}\mathrm{rof}$) and *loose* ones (profunctors), plus a **companion** $`f_*`$ and **conjoint** $`f^*`$ attached to every tight arrow $f$, satisfying the expected unit/counit laws. Concretely, for $f\colon X \to C$:
 
 $$
 f_* \colon X \nrightarrow C, \qquad f_*(x,c) = C(fx, c)
