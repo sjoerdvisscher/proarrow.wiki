@@ -46,7 +46,7 @@ $$
 \int_{x \in X} \int^{y \in Y} C(sx, ay) \times D(by, tx)
 $$
 
-which is exactly the shape recognizable as "an optic": a family, indexed by the domain's residual $x$, of an *existential* choice of a codomain residual $y$ together with a forward map $sx \to ay$ and a backward map $by \to tx$.
+which is a shape recognizable as "an optic": a family, indexed by the domain's residual $x$, of an *existential* choice of a codomain residual $y$ together with a forward map $sx \to ay$ and a backward map $by \to tx$.
 
 ## Why the domain apex is not decoration
 
