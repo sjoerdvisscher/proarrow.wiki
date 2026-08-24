@@ -87,7 +87,7 @@ To land here from equipment optics: take the domain apex to be the monoidal unit
 Vertechi's *dependent optics* generalize mixed optics to a bicategory $\mathscr{B}$ with two $\mathscr{B}$-indexed categories $\mathscr{L}, \mathscr{R}\colon \mathscr{B}^{op} \to \mathbf{Cat}$, with hom-sets
 
 $$
-\mathrm{Optic}\big((X,X')^A,(Y,Y')^B\big) = \int^{f \in \mathscr{B}(A,B)} \mathscr{L}^A(X, f^*Y) \times \mathscr{R}^A(f^{*\prime}Y', X')
+\mathrm{Optic}\big((X,X')^{A},(Y,Y')^{B}\big) = \int^{f \in \mathscr{B}(A,B)} \mathscr{L}^{A}(X, f^{\*}Y) \times \mathscr{R}^{A}(f^{\*\prime}Y', X')
 $$
 
 Naively trying to fit this into $\mathbb{P}\mathrm{rof}$ fails — the two legs are reindexed by pseudofunctors on *different* ambient categories, and one coend can't couple base data spread across two independently-globalized categories. But equipment optics were never meant to be evaluated only in $\mathbb{P}\mathrm{rof}$. Build the equipment $\mathbb{I}\mathrm{nd}(\mathscr{B})$ whose tight objects are $\mathscr{B}$-indexed categories and whose loose arrows are Vertechi's own "lax indexed profunctors," and take the codomain apex to be a **representable** object $y_A = \mathscr{B}(-,A)$. The bicategorical Yoneda lemma turns tight maps $y_A \to \mathscr{L}$ into objects of $\mathscr{L}^A$, and running the same bend-the-wires computation reproduces Vertechi's hom-set exactly, coherators and all.
