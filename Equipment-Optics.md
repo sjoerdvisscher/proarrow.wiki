@@ -66,7 +66,7 @@ $$
 
 is just the ordinary vertical composite $\psi \circ \phi$ of the two 2-cells $\langle s,t\rangle \Rightarrow \langle a,b\rangle \Rightarrow \langle u,v\rangle$ in the equipment — the same composition every profunctor natural transformation already has. There is nothing to construct and nothing to prove: associativity and the unit laws hold because they hold for 2-cells in general, not because of any argument specific to spans.
 
-Compare this with the classical proofs that optics form a category — Riley's thesis, or Vertechi's *Dependent Optics* — which spend a page pushing coherence isomorphisms through coend relations to verify exactly these two laws by hand, working fixed in $\mathbb{P}\mathrm{rof}$. Here that page is replaced by "hom-categories are categories," and it costs nothing extra to state for an arbitrary $\mathbb{K}$ — the argument never looks inside the loose arrows. This was originally just an ergonomics choice — I wanted the domain to look like the codomain. It turns out to be structurally load-bearing for everything that follows.
+Compare this with the classical proofs that optics form a category — Riley's thesis, or Vertechi's *Dependent Optics* — which spend a page pushing coherence isomorphisms through coend relations to verify exactly these two laws by hand, working fixed in $\mathbb{P}\mathrm{rof}$. Here that page is replaced by "hom-categories are categories," and it costs nothing extra to state for an arbitrary $\mathbb{K}$ — the argument never looks inside the loose arrows.
 
 ## Recovering mixed optics
 
