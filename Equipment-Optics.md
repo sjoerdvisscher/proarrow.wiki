@@ -117,18 +117,14 @@ Because the definition only mentions tight arrows, companions, conjoints, and ce
 - **$\mathbb{R}\mathrm{el}$**, or $\mathbf{2}$-enriched $\mathbb{P}\mathrm{rof}$. Optics degenerate to a *simulation relation*: every transition one system makes is matched by the other.
 
 - **$[0,\infty]$-enriched $\mathbb{P}\mathrm{rof}$** (Lawvere metric spaces). The hom becomes a number,
-  $$
+  $`
   d\big((s,t),(a,b)\big) = \sup_x \inf_y \big[\,d(sx,ay) + d(by,tx)\,\big],
-  $$
+  `$
   a directed Hausdorff-style distance between parametrized interfaces, with composition given by the triangle inequality.
 
 - **$\mathbb{C}\mathrm{ospan}(\mathbf{Set})$**, dual to $\mathbb{S}\mathrm{pan}$. $\langle s,t\rangle$ becomes a pushout — hidden internal wiring glued between the two interfaces.
 
 So the equipment isn't incidental scaffolding; it's a knob that decides *what a residual is allowed to remember* — everything ($\mathbb{S}\mathrm{pan}$), up to coherent equivalence ($\infty$-equipments), up to zigzag ($\mathbb{P}\mathrm{rof}$), only its existence ($\mathbb{R}\mathrm{el}$), or its cost (metric $\mathbb{P}\mathrm{rof}$).
-
-## What are equipment optics, really
-
-If I had to compress the idea to one sentence: **an equipment optic is a morphism between tight presentations of loose arrows, taken in the loose world.** Objects are structural (spans of tight arrows — things you can build); morphisms are behavioral (cells between the loose arrows those spans present — things you can only observe). That single asymmetry generates the rest: the residual is existential because behavior can't see which hidden configuration produced it; the coend quotient is the formal statement that the channel between forward and backward pass is private; composition is trivial because the objects were engineered to be a full image; the whole apparatus transports across equipments because nothing in the definition is equipment-specific.
 
 ## What's left
 
