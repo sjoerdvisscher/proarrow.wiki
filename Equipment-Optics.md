@@ -24,7 +24,7 @@ $$
 
 **Definition.** An *equipment optic* $(s,t) \to (a,b)$ is a globular 2-cell $\langle s,t\rangle \Rightarrow \langle a,b\rangle$.
 
-That's it. No profunctor, no Tambara module, no strength law. Just: two spans present two loose arrows, and an optic is a map between the loose arrows.
+That's it. Just: two spans present two loose arrows, and an optic is a map between the loose arrows.
 
 ## Bending the wires
 
