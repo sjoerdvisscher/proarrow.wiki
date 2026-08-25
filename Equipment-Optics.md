@@ -28,19 +28,19 @@ That's it. Just: two spans present two loose arrows, and an optic is a map betwe
 
 ## Bending the wires
 
-In $\mathbb{P}\mathrm{rof}$, unwinding the definitions gives you the familiar-looking existential type. $\langle s,t\rangle(U,V)$ computes, by the coend formula for composing conjoint-then-companion, to
+In $\mathbb{P}\mathrm{rof}$, unwinding the definitions gives you the familiar-looking existential type. $\langle s,t\rangle(u,v)$ computes, by the coend formula for composing conjoint-then-companion, to
 
 $$
-\langle s,t\rangle(U,V) \cong \int^{x \in X} C(U, sx) \times D(tx, V)
+\langle s,t\rangle(u,v) \cong \int^{x \in X} C(v, sx) \times D(tx, v)
 $$
 
 so a globular cell $\langle s,t\rangle \Rightarrow \langle a,b\rangle$ is a family of maps
 
 $$
-\forall U, V.\quad \left(\int^{x} C(U,sx)\times D(tx,V)\right) \longrightarrow \left(\int^{y} C(U,ay)\times D(by,V)\right)
+\forall u, v.\quad \left(\int^{x} C(u,sx)\times D(tx,v)\right) \longrightarrow \left(\int^{y} C(u,ay)\times D(by,v)\right)
 $$
 
-natural in $U, V$. Bending the companion and conjoint wires (the standard Yoneda-reduction trick of the equipment) collapses this all the way down to
+natural in $u, v$. Bending the companion and conjoint wires (the standard Yoneda-reduction trick of the equipment) collapses this all the way down to
 
 $$
 \int_{x \in X} \int^{y \in Y} C(sx, ay) \times D(by, tx)
