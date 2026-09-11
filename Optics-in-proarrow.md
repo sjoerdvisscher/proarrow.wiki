@@ -219,7 +219,7 @@ class Proadjunction p q where
   counit :: p :.: q :~> (~>)       -- run a pair of legs end to end
 ```
 
-i.e. $p \dashv q$ in $\mathbb{P}\mathrm{rof}$. For the representable pair $(F^*, F_*)$ the unit is $(\mathrm{id}, \mathrm{id})$ at $F a$ and the counit is composition; more generally, a left adjoint in $\mathbb{P}\mathrm{rof}$ is the hom-profunctor of a functor into the idempotent completion of the target, so `Proadjunction p q` says the residual is a functor $F$ up to splitting idempotents. Every witness pair in the library except the one-sided ones is such an adjunction (composites inherit it from their pieces), and the tracer's pair is one the other way round, $q \dashv p$.
+i.e. $p \dashv q$ in $\mathbb{P}\mathrm{rof}$. For the representable pair $`(F^*, F_*)`$ the unit is $(\mathrm{id}, \mathrm{id})$ at $F a$ and the counit is composition; more generally, a left adjoint in $\mathbb{P}\mathrm{rof}$ is the hom-profunctor of a functor into the idempotent completion of the target, so `Proadjunction p q` says the residual is a functor $F$ up to splitting idempotents. Every witness pair in the library except the one-sided ones is such an adjunction (composites inherit it from their pieces), and the tracer's pair is one the other way round, $q \dashv p$.
 
 Given the adjunction, an optic with legs $l \in p(s, a)$ and $r \in q(a, s)$ can be asked to satisfy two equations:
 
