@@ -1,6 +1,4 @@
-_Draft. How the `proarrow` Haskell library encodes optics, written for people who already know the mixed-optics story (Riley; Clarke–Elkins–Gibbons–Loregian–Milewski–Pillmore–Román; Boisseau–Gibbons). If you know what a Tambara module is and why Pastro–Street matters, you're the intended reader._
-
-## The formula everyone starts from
+## Compared to mixed optics
 
 Mixed optics fix a monoidal category $\mathcal M$ acting on two categories $C$ and $D$ and define
 
@@ -20,13 +18,13 @@ Every optic kind is then a choice of action: the cartesian product gives lenses,
 
 1. **A Tambara module is strong for a pair of profunctors, not for an action.** Where a Tambara module absorbs $C(S, M\bullet A)$ on the left and $D(M\bullet B, T)$ on the right, a `Prostrong` profunctor absorbs $p(s,a)$ and $q(b,t)$ for a pair $(p,q)$ drawn from a class the library calls a *flavor*. The classical case is $`p = C(-, M\bullet -)`$ and $`q = D(M\bullet -, -)`$, the two hom-profunctors of the action functor $M \bullet -$; but a flavor may contain hom-profunctors of functors between *different* categories, composed back into an endo-profunctor, which is what makes traversals and one-sided optics expressible. The existential encoding then follows, as the free `Prostrong` profunctor.
 
-2. **Flavors are defined by what you can do with a witness pair**, as type classes with methods, and subtyping between optic kinds is literally the superclass relation.
+2. **Flavors are defined by what you can do with a witness pair**, as type classes with methods, and subtyping between optic kinds is expressed with superclass relations.
 
-The rest of this page unpacks those two moves and then walks the lattice.
+The rest of this page unpacks those two moves.
 
 ### Notation
 
-`proarrow` writes `j +-> k` for the kind of profunctors from `j` to `k`; it is `k -> j -> Type`, contravariant argument first, following the maths rather than Haskell's `profunctors` package. `a ~> b` is the hom of whatever category the kind of `a` and `b` carries. `p :.: q` is profunctor composition, `(p :.: q) s t = ∃x. p s x × q x t`, and `p :~> q` is a natural transformation. `Rep f s a = s ~> f a` and `Corep f b t = f b ~> t` are the two hom-profunctors of a functor `f`, which may go between different categories. `p :**: q` is the external product of two profunctors, a profunctor on the product category `(k, k)`. Signatures below are lightly abridged (kind annotations and `Ob` constraints dropped).
+`proarrow` writes `j +-> k` for the kind of profunctors from `j` to `k`; it is `k -> j -> Type`. `a ~> b` is the hom of whatever category the kind of `a` and `b` carries. `p :.: q` is profunctor composition, `(p :.: q) a b = ∃x. p a x × q x b`, and `p :~> q` is a natural transformation. `Rep f s a = s ~> f a` and `Corep f b t = f b ~> t` are the two hom-profunctors of a functor `f`, which may go between different categories. `p :**: q` is the external product of two profunctors, a profunctor on the product category `(k, k)`. Signatures below are lightly abridged (kind annotations and `Ob` constraints dropped).
 
 ## Move one: Tambara modules become `Prostrong`
 
@@ -45,27 +43,25 @@ class (Profunctor p) => Prostrong (w :: FLAVOR j k) (p :: j +-> k) where
   proact :: (w f g, Profunctor f, Profunctor g) => f :.: p :.: g :~> p
 ```
 
-A flavor `w` is a constraint on pairs of profunctors, the *witness pairs*; `f` lives on the source category `k` and `g` on the target category `j`. At a representable pair `(Rep m, Corep m)`, `proact` says `(s ~> m a) -> p a b -> (m b ~> t) -> p s t`, which is the Tambara map followed by `dimap`. The name is by analogy with `Strong`, the library's class for a profunctor absorbing a monoidal action.
+A flavor `w` is a constraint on pairs of profunctors, the *witness pairs*; `f` lives on the source category `k` and `g` on the target category `j`. If `f` is representable by `m` and `g` is corepresentable by `m`, `proact` says `(s ~> m a) -> p a b -> (m b ~> t) -> p s t`, which is the Tambara map when `m` is a monoidal action. 
 
 The rank-2 profunctor encoding is then what you expect:
 
 ```haskell
--- morally:  forall p. c p => p a b -> p s t
-type Optic (c :: j +-> k -> Constraint) s t a b
+-- simplified
+type Optic c s t a b = forall p. c p => p a b -> p s t
 
 type Lens  s t a b = Optic (Prostrong LensRes)  s t a b
 type Prism s t a b = Optic (Prostrong PrismRes) s t a b
 -- ...
 ```
 
-Two remarks for the mixed-optics reader.
+Two remarks for the mixed-optics reader:
 
-* **Mixedness is native.** `FLAVOR j k` puts the left witness on `k` and the right witness on `j`. Nothing forces `j = k`, and several flavors below use that.
-* **Witnesses need not be representable.** Once you allow arbitrary profunctor pairs, you can put a *terminal* profunctor on one side (that is how getters work here — see below), or a composite like `Beside p1 p2 = Rep MultRep :.: (p1 :**: p2) :.: Rep Diag`, which juxtaposes two witnesses across a tensor by passing through the product category `(k, k)` — hom-profunctors of functors, but not of one endofunctor of `k`. This is where the encoding stops being a re-spelling of the coend and starts doing something the coend can't say as directly.
+* **Mixedness is native.** The left witness and the right witness live in separate categories, and several flavors below use that.
+* **Witnesses need not be representable.** Once you allow arbitrary profunctor pairs, you can put a *terminal* profunctor on one side (that is how getters work here — see below). Or you can flip the representability, making `f` corepresentable and `g` representable, which creates knot-tying optics like calculating the trace in a traced monoidal category.
 
 ### The existential encoding follows
-
-Pastro–Street says the optic is the free Tambara module on the identity, evaluated at $(s,t)$. Here the free `Prostrong w` profunctor on the legs `Yo a (OP b)` — the pair `s ~> a`, `b ~> t` at the fixed objects `a`, `b` — is a single witness pair with the legs absorbed into it:
 
 ```haskell
 data ExOptic (w :: FLAVOR j k) a b s t where
@@ -81,33 +77,25 @@ $$
 \exists (p,q) \in w.\quad p(s,a) \times q(b,t)
 $$
 
-which is the mixed-optics integrand with $C(S, M\bullet A)$ replaced by $p(s,a)$ and $D(M\bullet B, T)$ by $q(b,t)$. The module `Proarrow.Profunctor.Instance.PastroTambara` spells out `Pastro w` and `Tambara w` as the free and cofree `Prostrong w` profunctors on an arbitrary `r`; `ExOptic w a b` is `Pastro w (Yo a (OP b))` in all but name. Pastro–Street becomes a pair of functions:
+which is (again) the mixed-optics integrand with $C(S, M\bullet A)$ replaced by $p(s,a)$ and $D(M\bullet B, T)$ by $q(b,t)$. Conversion between the existential encoding and the profunctor encoding is as follows:
 
 ```haskell
 ex2prof :: ExOptic w a b s t -> Optic (Prostrong w) s t a b
 ex2prof (ExOptic p q) = Optic (\pab -> proact @w (p :.: pab :.: q))
 
-prof2ex :: (w Id Id, c (ExOptic w a b)) => Optic c s t a b -> ExOptic w a b s t
+prof2ex :: (Flavor w, c (ExOptic w a b)) => Optic c s t a b -> ExOptic w a b s t
 prof2ex (Optic l) = l (ExOptic (Id id) (Id id))
 ```
 
-`ex2prof` wraps the witness pair around the carrier with one `proact`; `prof2ex` is the Pastro–Street move, instantiating the polymorphic optic at the free `Prostrong` profunctor on the identity legs. Note that `prof2ex` accepts an optic at *any* constraint `c`, not only `Prostrong w`; that is what makes it, and everything built on it, encoding-agnostic. The library also has both functions in unpackaged form: `legs2prof p q = ex2prof (ExOptic p q)`, which is how every constructor is written, and `withLegs o k = case prof2ex o of ExOptic p q -> k p q`, which is how every eliminator is written. One honest caveat: `ExOptic` is a plain Haskell data type, so it does *not* impose the coend's identifications between representatives. Those identifications live in the rank-2 type via parametricity, which is why the existential form is the "remembers its representative" side and `Optic` is the quotiented side.
+`ex2prof` wraps the witness pair around the carrier with one `proact`; `prof2ex` is the Pastro–Street move, instantiating the polymorphic optic at the free `Prostrong` profunctor on the identity legs. Note that `prof2ex` accepts an optic at *any* constraint `c`, not only `Prostrong w`; that is what makes it, and everything built on it, encoding-agnostic. 
 
-**Why the flavor must be closed.** Absorbing a witness pair into an `ExOptic` composes it onto the legs, so the flavor has to contain the composite pair and the identity pair:
+**Why the flavor must be closed.** Absorbing a witness pair into an `ExOptic` composes it onto the legs, so the flavor has to contain the composite pair. `prof2ex` requires the flavor to contain the identity pair.
 
 ```haskell
 class (forall f f' g g'. (w f f', w g g') => w (f :.: g) (g' :.: f'), w Id Id) => Flavor w
 ```
 
-This is the analogue of the monoidal structure of $\mathcal M$, with `(Id, Id)` as unit and `(f :.: g, g' :.: f')` as tensor (note the reversal on the right), and it is not a restriction: a flavor that is not closed does not have a category of optics, since composing two of its optics lands in the closure. Every flavor below has these two instances, and the composition instance is where the real content lives — how the legs of a composite look, with associators for the tensor-residual flavors and distributivity for affine traversals. Composing witnesses does pick a representative of the composite, so this encoding takes the coend's identifications for granted: it is correct exactly when those composition instances are the canonical ones, which is the Tambara module law that Pastro–Street assumes anyway. One could avoid the laws by keeping the existential form as a nested word of witness layers, the free term algebra with no equations imposed, but that buys nothing: `Optic` itself is already that free object, Church-encoded.
-
-**The coend as one flavor.** The mixed-optics formula is recovered on the nose as a particular flavor. Given any `MonoidalAction act` (the library's name for an action of a monoidal category on `k`), `ActRes act` is the flavor whose witnesses are the hom-profunctors of the action at some object `x`:
-
-```haskell
-instance (MonoidalAction act, Ob x) => ActRes act (Rep (ActionAt act x)) (Corep (ActionAt act x))
-```
-
-so an `ActRes act` optic is $\exists x.\ (s \leadsto x\bullet a) \times (x \bullet b \leadsto t)$. `MonoidalOptic = ActRes Tensor` is the self-action case, and Riley's algebraic lenses come out as `ActRes` for the tensor restricted to the Eilenberg–Moore algebras of a monad (`Proarrow.Optic.Action`).
+This is the analogue of the monoidal structure of $\mathcal M$, with `(Id, Id)` as unit and `(f :.: g, g' :.: f')` as tensor (note the reversal on the right).
 
 **Both encodings of the class-based kind coexist.** The constraint `c` in `Optic c` doesn't have to be a `Prostrong`. `Optic Profunctor` is an adapter (the library calls it `PIso`), and `Optic StrongDistributiveProfunctor` is a profunctor-class traversal (`PTraversal`, the analogue of `forall p. Traversing p => p a b -> p s t`). Converting *from* a class-based optic *to* a witness-based one is the same Pastro–Street instantiation, now at the free `Prostrong w` profunctor:
 
