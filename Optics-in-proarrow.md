@@ -51,8 +51,8 @@ The rank-2 profunctor encoding is then what you expect:
 -- simplified
 type Optic c s t a b = forall p. c p => p a b -> p s t
 
-type Lens  s t a b = Optic (Prostrong LensRes)  s t a b
-type Prism s t a b = Optic (Prostrong PrismRes) s t a b
+type Lens  s t a b = Optic (Prostrong LensFl)  s t a b
+type Prism s t a b = Optic (Prostrong PrismFl) s t a b
 -- ...
 ```
 
@@ -104,71 +104,71 @@ convert :: (Flavor w, c (ExOptic w a b)) => Optic c s t a b -> Optic (Prostrong 
 convert = ex2prof . prof2ex
 ```
 
-so it works exactly when the free `w`-strong profunctor is an instance of `c`. That is how `fromPTraversal` proves, constructively, that a traversal in profunctor-class form has a `Traversable`-functor representative: `ExOptic MonTravRes a b` is shown to be a `StrongDistributiveProfunctor`, and then you instantiate.
+so it works exactly when the free `w`-strong profunctor is an instance of `c`. That is how `fromPTraversal` proves, constructively, that a traversal in profunctor-class form has a `Traversable`-functor representative: `ExOptic MonTravFl a b` is shown to be a `StrongDistributiveProfunctor`, and then you instantiate.
 
 ## Move two: flavors are defined by what they can do
 
 The literature defines an optic kind by an action and derives what it can do. `proarrow` turns this around: a flavor is a class on witness pairs whose methods are exactly what the eliminators need, and the standard witness pairs are instances.
 
 ```haskell
-class (Profunctor p, Profunctor q) => FoldRes p q where
+class (Profunctor p, Profunctor q) => FoldFl p q where
   foldMapP :: Monoid m => p s a -> (a ~> m) -> (s ~> m)
 
-class (AffineFoldRes p q) => GetterRes p q where
+class (AffineFoldFl p q) => GetterFl p q where
   getP :: p s a -> s ~> a
 
-class (Profunctor p, Profunctor q) => SetterRes p q where
+class (Profunctor p, Profunctor q) => SetterFl p q where
   overP :: p s a -> q b t -> (a ~> b) -> (s ~> t)
 
-class (SetterRes p q, FoldRes p q) => TravRes p q where
+class (SetterFl p q, FoldFl p q) => TravFl p q where
   travP :: (StrongDistributiveProfunctor r, Strong ProdAction r) => p s a -> q b t -> r a b -> r s t
 
-class (AffineTravRes p q, GetterRes p q) => LensRes p q where
+class (AffineTravFl p q, GetterFl p q) => LensFl p q where
   putP :: HasBinaryProducts k => p s a -> q b t -> (s && b) ~> t
 
-class (AffineTravRes p q, GetterRes q p, MonTravRes p q) => PrismRes p q where
+class (AffineTravFl p q, GetterFl q p, MonTravFl p q) => PrismFl p q where
   matchingP :: HasBinaryCoproducts k => p s a -> q b t -> s ~> (t || a)
 
-class (SetterRes p q) => GrateRes p q where
+class (SetterFl p q) => GrateFl p q where
   zipWithP :: (Closed k, SymMonoidal k) => p s a -> q b t -> (forall x. ((x ~~> a) ~> b) -> (x ~~> s) ~> t)
 
-class (MonTravRes p q, GrateRes p q) => KaleidoRes p q where
+class (MonTravFl p q, GrateFl p q) => KaleidoFl p q where
   kaleidoP :: MonoidalProfunctor r => p s a -> q b t -> r a b -> r s t
 
-class (SetterRes p q, SetterRes q p) => TracerRes p q where
+class (SetterFl p q, SetterFl q p) => TracerFl p q where
   withTracerP :: Monoidal k => p s a -> q b t -> (forall m. (m ** s ~> a) -> (b ~> m ** t) -> r) -> r
 ```
 
-Notice `GetterRes q p` (arguments swapped) in the superclasses of `PrismRes`: a prism's build leg is a getter read backwards, which is what makes `re prism` a getter. Notice too that `FoldRes` and `GetterRes` never mention `q` in their methods — those are the one-sided optics, and the type of `t`, `b` is genuinely unconstrained (and may live in a different category).
+Notice `GetterFl q p` (arguments swapped) in the superclasses of `PrismFl`: a prism's build leg is a getter read backwards, which is what makes `re prism` a getter. Notice too that `FoldFl` and `GetterFl` never mention `q` in their methods — those are the one-sided optics, and the type of `t`, `b` is genuinely unconstrained (and may live in a different category).
 
 The witness pairs in each flavor are the ones you would guess from the coend representatives, plus `(Id, Id)` and closure under composition:
 
 | flavor | generating witness pairs | coend representative it corresponds to |
 |---|---|---|
-| `LensRes` | `(Rep (Product s), Corep (Product s))` | $M = S$ in $\int^M C(S, M\times A)\times D(M\times B, T)$ |
-| `PrismRes` | `(Rep (Coproduct t), Corep (Coproduct t))` | $M = T$ in $\int^M C(S, M+A)\times D(M+B,T)$ |
-| `GrateRes` | `(Rep (Exp m), Corep (Exp m))` | $\int^M C(S, M \multimap A) \times D(M\multimap B, T)$ |
-| `TravRes`, `MonTravRes` | `(t, RepCostar t)` for representable `Traversable t`; `(CorepStar t, t)` for corepresentable `Cotraversable t`; plus the juxtaposition composites `Beside`/`BesideSum` (tensor or coproduct, then `p1 :**: p2`, then the diagonal `Rep Diag`), `UnitW`, `ZeroW`, and `Rep (ActionAt Tensor m)` for a comonoid `m` | `Traversable` functors |
-| `KaleidoRes` | `(Two, CoTwo)`, `(Pow n, CoPow n)` | $\int^{n} C(S, A^{\otimes n})\times D(B^{\otimes n}, T)$ |
-| `TracerRes` | `(Corep (ActionAt Tensor m), Rep (ActionAt Tensor m))` in a traced monoidal category | $\int^M C(M\otimes S, A)\times D(B, M\otimes T)$ |
-| `MonLensRes` | `(Rep (ActionAt Tensor m), Corep (ActionAt Tensor m))` for a comonoid `m` | $\int^{M \text{ comonoid}} C(S, M\otimes A)\times D(M\otimes B,T)$ |
-| `GetterRes` | `(Id, TerminalProfunctor)` | one-sided |
-| `Flip GetterRes` (review) | `(TerminalProfunctor, Id)` | one-sided |
-| `ActRes act` | `(Rep (ActionAt act x), Corep (ActionAt act x))` | $\int^{x} C(S, x\bullet A)\times D(x\bullet B, T)$, literally |
+| `LensFl` | `(Rep (Product s), Corep (Product s))` | $M = S$ in $\int^M C(S, M\times A)\times D(M\times B, T)$ |
+| `PrismFl` | `(Rep (Coproduct t), Corep (Coproduct t))` | $M = T$ in $\int^M C(S, M+A)\times D(M+B,T)$ |
+| `GrateFl` | `(Rep (Exp m), Corep (Exp m))` | $\int^M C(S, M \multimap A) \times D(M\multimap B, T)$ |
+| `TravFl`, `MonTravFl` | `(t, RepCostar t)` for representable `Traversable t`; `(CorepStar t, t)` for corepresentable `Cotraversable t`; plus the juxtaposition composites `Beside`/`BesideSum` (tensor or coproduct, then `p1 :**: p2`, then the diagonal `Rep Diag`), `UnitW`, `ZeroW`, and `Rep (ActionAt Tensor m)` for a comonoid `m` | `Traversable` functors |
+| `KaleidoFl` | `(Two, CoTwo)`, `(Pow n, CoPow n)` | $\int^{n} C(S, A^{\otimes n})\times D(B^{\otimes n}, T)$ |
+| `TracerFl` | `(Corep (ActionAt Tensor m), Rep (ActionAt Tensor m))` in a traced monoidal category | $\int^M C(M\otimes S, A)\times D(B, M\otimes T)$ |
+| `MonLensFl` | `(Rep (ActionAt Tensor m), Corep (ActionAt Tensor m))` for a comonoid `m` | $\int^{M \text{ comonoid}} C(S, M\otimes A)\times D(M\otimes B,T)$ |
+| `GetterFl` | `(Id, TerminalProfunctor)` | one-sided |
+| `Flip GetterFl` (review) | `(TerminalProfunctor, Id)` | one-sided |
+| `ActFl act` | `(Rep (ActionAt act x), Corep (ActionAt act x))` | $\int^{x} C(S, x\bullet A)\times D(x\bullet B, T)$, literally |
 
-`IsoRes` is simply the conjunction of the five maximal flavors (`LensRes`, `PrismRes`, `KaleidoRes`, `MonLensRes`, `TracerRes`). `AffineTravRes` (methods `affineMatch`, `affineSet`) and `AffineFoldRes` (`previewP`) are ordinary flavors, but their only generating witnesses are the lens and prism ones — an affine traversal witness only ever arises by composing those two, which is why `affineTraversal` is literally `convert (l % p)`.
+`IsoFl` is simply the conjunction of the five maximal flavors (`LensFl`, `PrismFl`, `KaleidoFl`, `MonLensFl`, `TracerFl`). `AffineTravFl` (methods `affineMatch`, `affineSet`) and `AffineFoldFl` (`previewP`) are ordinary flavors, but their only generating witnesses are the lens and prism ones — an affine traversal witness only ever arises by composing those two, which is why `affineTraversal` is literally `convert (l % p)`.
 
 The table also shows the payoff of making flavors classes rather than data: one and the same profunctor pair belongs to several flavors under different side conditions. The tensor-action pair `(Rep (ActionAt Tensor m), Corep (ActionAt Tensor m))` — legs `s ~> m ** a` and `m ** b ~> t` — is a setter witness in any monoidal category, a fold, traversal, getter and monoidal-lens witness when `m` is a comonoid (the counit discards the residual), the generator of tensor strength for the free traversal profunctor, and, read the other way round, a tracer witness in a traced monoidal category. `mkMonoidal @m` and `monLens @m` build the very same `ExOptic` value; they differ only in which flavor it is tagged with.
 
 ### Subtyping is the superclass relation
 
-Because `LensRes p q` has `GetterRes p q` as a superclass, every lens witness is a getter witness, so a lens *is* a getter. The library exposes this as a class
+Because `LensFl p q` has `GetterFl p q` as a superclass, every lens witness is a getter witness, so a lens *is* a getter. The library exposes this as a class
 
 ```haskell
 class SubFlavor w1 w2 where
   subFlavor :: (w1 p q) => ((w2 p q) => r) -> r
 
-instance SubFlavor LensRes GetterRes where subFlavor r = r
+instance SubFlavor LensFl GetterFl where subFlavor r = r
 ```
 
 which plays the role of `optics`' `Is k l`. The lattice, weakest at the top:
@@ -198,13 +198,13 @@ Composition of optics of different flavors needs no join computation. `l % p` ha
 
 ### One carrier for every flavor
 
-The neatest consequence of defining flavors by their methods is that no flavor needs an eliminating carrier of its own. Eliminating an optic is running it at its own existential form, i.e. `prof2ex`, and it is the bridge instance of `ExOptic` — "absorb a witness pair by composing it on" — that makes this work for every flavor at once. Constructors go the other way with `legs2prof` (`lens sa sbt = legs2prof @LensRes (Rep (id &&& sa)) (Corep sbt)`), and every eliminator is `withLegs`, the continuation-passing `prof2ex`, followed by the flavor's method, in any encoding:
+The neatest consequence of defining flavors by their methods is that no flavor needs an eliminating carrier of its own. Eliminating an optic is running it at its own existential form, i.e. `prof2ex`, and it is the bridge instance of `ExOptic` — "absorb a witness pair by composing it on" — that makes this work for every flavor at once. Constructors go the other way with `legs2prof` (`lens sa sbt = legs2prof @LensFl (Rep (id &&& sa)) (Corep sbt)`), and every eliminator is `withLegs`, the continuation-passing `prof2ex`, followed by the flavor's method, in any encoding:
 
 ```haskell
-view     o   = withLegs @GetterRes o \p _ -> getP p
-over     o f = withLegs @SetterRes o \p q -> overP p q f
-withLens o k = withLegs @LensRes   o \p q -> k (getP p) (putP p q)
-traverseOf o r = withLegs @TravRes o \p q -> travP p q r
+view     o   = withLegs @GetterFl o \p _ -> getP p
+over     o f = withLegs @SetterFl o \p q -> overP p q f
+withLens o k = withLegs @LensFl   o \p q -> k (getP p) (putP p q)
+traverseOf o r = withLegs @TravFl o \p q -> travP p q r
 ```
 
 The carriers of the lens literature — `Exchange`, `Shop`, `Market`, `Forget`, `Tagged`, `(->)` — are all Yoneda-reduced normal forms of `ExOptic` at the corresponding flavor. A profunctor-class-flavored optic is eliminated through the same function: `ExOptic w a b` is a strong distributive profunctor, costrong, and so on, by one generic instance per strength that holds whenever `w` contains that strength's generating witness pair, so `over` on an `Optic StrongDistributiveProfunctor` needs nothing flavor-specific either.
@@ -226,23 +226,6 @@ Given the adjunction, an optic with legs $l \in p(s, a)$ and $r \in q(a, s)$ can
 1. **Round trip on the whole.** $\varepsilon(l \odot r) = \mathrm{id}_s$: running the two legs end to end does nothing.
 2. **Round trip on the focus.** $r \odot l = \eta_a$ in $(q \odot p)(a, a)$: reading back through the legs is the identity optic on the focus, up to the coend's identifications.
 
-In the representable case these read $`r \circ l = \mathrm{id}_s`$ and $`l \circ r = \mathrm{id}_{F a}`$ modulo a change of representative, which is (essentially) Riley's definition of a lawful optic. They specialise to the familiar laws:
+In the representable case these read $`r \circ l = \mathrm{id}_s`$ and $`l \circ r = \mathrm{id}_{F a}`$ modulo a change of representative, which is (essentially) Riley's definition of a lawful optic.
 
-* for a lens, with $F = M \times -$: (1) is `put (s, get s) = s`; (2) is `get (put (s, b)) = b` together with `put (put (s, b), c) = put (s, c)`, the latter appearing as "the residual is untouched by `put`" for a constant-complement representative;
-* for a prism, with $F = M + -$: (1) is "match, then rebuild whichever side you got, is the identity"; (2) is `match (review b) = Right b`;
-* for a traversal: the `Traversable` laws for the shape functor, since both equations are stated against $F$.
-
-**Reversed optics get reversed laws.** `re` swaps the two legs, so the reversed optic has legs $r \in q(a, s)$ on the left and $l \in p(s, a)$ on the right, and the adjunction it can use is the *other* one, $q \dashv p$, with counit $\varepsilon' : q \odot p \Rightarrow \hom$ and unit $\eta'_s \in (p \odot q)(s, s)$. The same two equations then read $\varepsilon'(r \odot l) = \mathrm{id}_a$ and $l \odot r = \eta'_s$: whole and focus have exchanged roles. For a prism reversed into a review this is exactly what one expects — `match (review b) = Right b` is now the round trip on the whole, and "rebuild what you matched" the round trip on the focus. The tracer is the case where only this second adjunction exists, so its laws are the reversed setter's, stated from the other end.
-
-Two things follow for the design. First, the equations use only `unit`, `counit` and profunctor composition, so a single law-checking property parametrised by `Proadjunction p q` (or `Proadjunction q p`, for the reversed reading) would cover every flavor at once; the library does not do this yet. Second, `Proadjunction` is deliberately *not* a superclass of any flavor: the methods never need it, the one-sided flavors have no counit at all (a fold is one-way, which is exactly why it has no laws), and which of the two adjunctions a pair has decides which way round its laws read.
-
-## What is not here
-
-* The `Op`-side of the lattice is deliberately thin. `re` gives you `Flip w` for every flavor, and prisms are lenses in the opposite category, but op-optics are not lattice citizens in their own right.
-* There is no separate cotraversal: for representable witnesses a cotraversal is a traversal, and the corepresentable `Cotraversable` witness lives in `TravRes`.
-* `UnitW`/`ZeroW`, the nullary juxtapositions, are bespoke data types even though `Beside` is a composite. The nullary composite would pass through the unit category `()` (`Rep UnitRep :.: TerminalProfunctor`), and `()` can coincide with the ambient kind `k`, which makes its instances overlap the generic composition instances; `(k, k)` never equals `k`, which is why the binary case gets away with it.
-
-<!-- TODO before publishing:
-  - decide whether to open with a concrete example (e.g. _1 % _Just used as an AffineTraversal in Hask, then the same code in FinRel/LINEAR)
-  - link module names to the published Haddock once regenerated
--->
+**Reversed optics get reversed laws.** `re` swaps the two legs, so the reversed optic has legs $r \in q(a, s)$ on the left and $l \in p(s, a)$ on the right, and the adjunction it can use is the *other* one, $q \dashv p$, with counit $\varepsilon' : q \odot p \Rightarrow \hom$ and unit $\eta'_s \in (p \odot q)(s, s)$. The same two equations then read $\varepsilon'(r \odot l) = \mathrm{id}_a$ and $l \odot r = \eta'_s$: whole and focus have exchanged roles. The tracer is the case where only this second adjunction exists, so its laws are the reversed setter's, stated from the other end.
