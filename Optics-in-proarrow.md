@@ -43,7 +43,7 @@ class (Profunctor p) => Prostrong (w :: FLAVOR j k) (p :: j +-> k) where
   proact :: (w f g, Profunctor f, Profunctor g) => f :.: p :.: g :~> p
 ```
 
-A flavor `w` is a constraint on pairs of profunctors, the *witness pairs*; `f` lives on the source category `k` and `g` on the target category `j`. If `f` is representable by `m` and `g` is corepresentable by `m`, `proact` says `(s ~> m a) -> p a b -> (m b ~> t) -> p s t`, which is the Tambara map when `m` is a monoidal action. 
+A flavor `w` is a constraint on pairs of profunctors, the *witness pairs*; `f` lives on the source category `k` and `g` on the target category `j`. If `f` is representable by `m` and `g` is corepresentable by `m`, `proact` says `(s ~> m a) -> p a b -> (m b ~> t) -> p s t`, which is the Tambara map when `m` is a monoidal action.
 
 The rank-2 profunctor encoding is then what you expect:
 
@@ -59,7 +59,7 @@ type Prism s t a b = Optic (Prostrong PrismFl) s t a b
 Two remarks for the mixed-optics reader:
 
 * **Mixedness is native.** The left witness and the right witness live in separate categories, and several flavors below use that.
-* **Witnesses need not be representable.** Once you allow arbitrary profunctor pairs, you can put a *terminal* profunctor on one side (that is how getters work here — see below). Or you can flip the representability, making `f` corepresentable and `g` representable, which creates knot-tying optics like calculating the trace in a traced monoidal category.
+* **Witnesses need not be representable.** Once you allow arbitrary profunctor pairs, you can put a *terminal* profunctor on one side (that is how getters work here — see below). Or you can flip the representability, making `f` corepresentable and `g` representable, which gives knot-tying optics such as the tracer, whose `over` computes a trace in a traced monoidal category.
 
 ### The existential encoding follows
 
@@ -87,7 +87,7 @@ prof2ex :: (Flavor w, c (ExOptic w a b)) => Optic c s t a b -> ExOptic w a b s t
 prof2ex (Optic l) = l (ExOptic (Id id) (Id id))
 ```
 
-`ex2prof` wraps the witness pair around the carrier with one `proact`; `prof2ex` is the Pastro–Street move, instantiating the polymorphic optic at the free `Prostrong` profunctor on the identity legs. Note that `prof2ex` accepts an optic at *any* constraint `c`, not only `Prostrong w`; that is what makes it, and everything built on it, encoding-agnostic. 
+`ex2prof` wraps the witness pair around the carrier with one `proact`; `prof2ex` is the Pastro–Street move, instantiating the polymorphic optic at the free `Prostrong` profunctor on the identity legs. Note that `prof2ex` accepts an optic at *any* constraint `c`, not only `Prostrong w`; that is what makes it, and everything built on it, encoding-agnostic.
 
 **Why the flavor must be closed.** Absorbing a witness pair into an `ExOptic` composes it onto the legs, so the flavor has to contain the composite pair. `prof2ex` requires the flavor to contain the identity pair.
 
@@ -97,7 +97,7 @@ class (forall f f' g g'. (w f f', w g g') => w (f :.: g) (g' :.: f'), w Id Id) =
 
 This is the analogue of the monoidal structure of $\mathcal M$, with `(Id, Id)` as unit and `(f :.: g, g' :.: f')` as tensor (note the reversal on the right).
 
-**Both encodings of the class-based kind coexist.** The constraint `c` in `Optic c` doesn't have to be a `Prostrong`. `Optic Profunctor` is an adapter (the library calls it `PIso`), and `Optic StrongDistributiveProfunctor` is a profunctor-class traversal (`PTraversal`, the analogue of `forall p. Traversing p => p a b -> p s t`). Converting *from* a class-based optic *to* a witness-based one is the same Pastro–Street instantiation, now at the free `Prostrong w` profunctor:
+**The profunctor-class encoding is still available.** The constraint `c` in `Optic c` doesn't have to be a `Prostrong`. `Optic Profunctor` is an adapter (the library calls it `PIso`), and `Optic StrongDistributiveProfunctor` is a profunctor-class traversal (`PTraversal`, the analogue of `forall p. Traversing p => p a b -> p s t`). Converting *from* a class-based optic *to* a witness-based one is the same Pastro–Street instantiation, now at the free `Prostrong w` profunctor:
 
 ```haskell
 convert :: (Flavor w, c (ExOptic w a b)) => Optic c s t a b -> Optic (Prostrong w) s t a b
