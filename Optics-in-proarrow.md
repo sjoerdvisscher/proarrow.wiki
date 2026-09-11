@@ -1,4 +1,4 @@
-## Compared to mixed optics
+## Starting from mixed optics
 
 Mixed optics fix a monoidal category $\mathcal M$ acting on two categories $C$ and $D$ and define
 
@@ -100,7 +100,7 @@ This is the analogue of the monoidal structure of $\mathcal M$, with `(Id, Id)` 
 **Both encodings of the class-based kind coexist.** The constraint `c` in `Optic c` doesn't have to be a `Prostrong`. `Optic Profunctor` is an adapter (the library calls it `PIso`), and `Optic StrongDistributiveProfunctor` is a profunctor-class traversal (`PTraversal`, the analogue of `forall p. Traversing p => p a b -> p s t`). Converting *from* a class-based optic *to* a witness-based one is the same Pastro–Street instantiation, now at the free `Prostrong w` profunctor:
 
 ```haskell
-convert :: (w Id Id, c (ExOptic w a b)) => Optic c s t a b -> Optic (Prostrong w) s t a b
+convert :: (Flavor w, c (ExOptic w a b)) => Optic c s t a b -> Optic (Prostrong w) s t a b
 convert = ex2prof . prof2ex
 ```
 
@@ -136,7 +136,7 @@ class (MonTravRes p q, GrateRes p q) => KaleidoRes p q where
   kaleidoP :: MonoidalProfunctor r => p s a -> q b t -> r a b -> r s t
 
 class (SetterRes p q, SetterRes q p) => TracerRes p q where
-  withTracerP :: Monoidal k => p s a -> q b t -> (forall m. Ob m => (m ** s ~> a) -> (b ~> m ** t) -> r) -> r
+  withTracerP :: Monoidal k => p s a -> q b t -> (forall m. (m ** s ~> a) -> (b ~> m ** t) -> r) -> r
 ```
 
 Notice `GetterRes q p` (arguments swapped) in the superclasses of `PrismRes`: a prism's build leg is a getter read backwards, which is what makes `re prism` a getter. Notice too that `FoldRes` and `GetterRes` never mention `q` in their methods — those are the one-sided optics, and the type of `t`, `b` is genuinely unconstrained (and may live in a different category).
@@ -171,14 +171,14 @@ class SubFlavor w1 w2 where
 instance SubFlavor LensRes GetterRes where subFlavor r = r
 ```
 
-which plays the role of `optics`' `Is k l`. (You would like this to be the quantified constraint `forall p q. w1 p q => w2 p q`, but GHC never expands the given of a quantified constraint to its superclasses — GHC issue 16502 — so each edge is a one-line instance discharged by ordinary superclass expansion. Every optic consumer then asks for `SubFlavor w Need`.) The lattice, weakest at the top:
+which plays the role of `optics`' `Is k l`. The lattice, weakest at the top:
 
 ```
         Fold                           Setter
-       /    \                         /      \ `------.
-      /      \                       /       Grate  Tracer
-AffineFold    \                     /         |       |
-  |    \       `---- Traversal ----'          |       |
+       /    \                         /   \  \
+      /      \                       /     \  `---.
+AffineFold    \                     /       \      \
+  |    \       `---- Traversal ----'       Grate  Tracer
   |     \           /         \               |       |
   |      \         /           \              |       |
 Getter  AffineTraversal     MonoidalTraversal |       |
@@ -207,18 +207,7 @@ withLens o k = withLegs @LensRes   o \p q -> k (getP p) (putP p q)
 traverseOf o r = withLegs @TravRes o \p q -> travP p q r
 ```
 
-The carriers of the lens literature — `Exchange`, `Shop`, `Market`, `Forget`, `Tagged`, `(->)` — are all Yoneda-reduced normal forms of `ExOptic` at the corresponding flavor, and `Exchange` (the library's `Yo a (OP b)`) is the one that survives, for `withIso`, because `re`-versed isos need an overlapping instance the lattice cannot express. A profunctor-class-flavored optic is eliminated through the same function: `ExOptic w a b` is a strong distributive profunctor, costrong, and so on, by one generic instance per strength that holds whenever `w` contains that strength's generating witness pair, so `over` on an `Optic StrongDistributiveProfunctor` needs nothing flavor-specific either.
-
-## What the encoding buys
-
-A few things fall out of witness pairs and method-defined flavors that the action-indexed coend has to work for, stated without their implementations.
-
-* **Mixed optics with nothing special going on.** A getter's witness pair is `(Id, TerminalProfunctor)`: the leg that isn't used is the terminal profunctor, so `Getter s t a b` and `Fold s t a b` are valid for `t`, `b` in any category `j` unrelated to the `k` of `s`, `a`. The literature reaches the same optics by setting one category to the terminal category; here both categories stay and only the witness forgets.
-* **Honest constraints.** A lens needs binary products and a prism binary coproducts, never `tensor = product`; a monoidal lens asks `Comonoid` of its residual only, not `CopyDiscard` of the category. So lenses, monoidal lenses and traversals run in a linear category, where the categorical product is `With` and the tensor is `(,)`, for exactly the objects that can be duplicated.
-* **Traversals over any strong distributive profunctor.** The role of "an applicative functor" is played by a profunctor that is monoidal for the tensor and the coproduct and strong for both actions; `traverseOf` distributes any such carrier, not merely `Star f`. The free traversal profunctor is built from finitely many witness generators — the tensor-action pair, the coproduct prism, `Beside`, `UnitW` and their coproduct twins — rather than from a coend over shapes, and `Beside` is Day convolution with its two foci pinched together by the diagonal into the product category. That construction is what turns a profunctor-class traversal into a `Traversable`-functor one (`fromPTraversal`).
-* **Two refinements the papers usually merge.** `MonoidalTraversal` needs only tensor strength of the carrier and `Traversal` also product strength, and the only witness that ever uses the latter is the lens-as-traversal; kaleidoscopes, with witnesses $s \leadsto a^{\otimes n}$, distribute any monoidal profunctor and so sit *below* traversals as the fixed-arity case, and below grates too.
-* **A flavor the action picture does not suggest.** A tracer is a setter's witness pair read the other way round, legs $M\otimes S \to A$ and $B \to M\otimes T$, so the residual acts on source and target rather than on the foci: $\int^M C(M\otimes S, A)\times D(B, M\otimes T)$. Run backwards it is a setter for free; run forwards it distributes any costrong profunctor and is a setter exactly in a traced monoidal category, where `over` closes a feedback loop through the residual. Its profunctor-class form is `Optic (Costrong Tensor)`.
-* **Combining optics.** `%` composes optics of any two flavors and encodings into an optic usable at their meet; `dayOptic` tensors two optics into one on `s1 ** s2` (the monoidal structure on the category of optics); `prodOptic` and the `SumRes` injections combine optics over the product and coproduct of two *different* categories, which is where the heterogeneous `FLAVOR j k` earns its keep.
+The carriers of the lens literature — `Exchange`, `Shop`, `Market`, `Forget`, `Tagged`, `(->)` — are all Yoneda-reduced normal forms of `ExOptic` at the corresponding flavor. A profunctor-class-flavored optic is eliminated through the same function: `ExOptic w a b` is a strong distributive profunctor, costrong, and so on, by one generic instance per strength that holds whenever `w` contains that strength's generating witness pair, so `over` on an `Optic StrongDistributiveProfunctor` needs nothing flavor-specific either.
 
 ## On lawfulness
 
@@ -237,7 +226,7 @@ Given the adjunction, an optic with legs $l \in p(s, a)$ and $r \in q(a, s)$ can
 1. **Round trip on the whole.** $\varepsilon(l \odot r) = \mathrm{id}_s$: running the two legs end to end does nothing.
 2. **Round trip on the focus.** $r \odot l = \eta_a$ in $(q \odot p)(a, a)$: reading back through the legs is the identity optic on the focus, up to the coend's identifications.
 
-In the representable case these read $r \circ l = \mathrm{id}_s$ and $l \circ r = \mathrm{id}_{F a}$ modulo a change of representative, which is (essentially) Riley's definition of a lawful optic. They specialise to the familiar laws:
+In the representable case these read $`r \circ l = \mathrm{id}_s`$ and $`l \circ r = \mathrm{id}_{F a}`$ modulo a change of representative, which is (essentially) Riley's definition of a lawful optic. They specialise to the familiar laws:
 
 * for a lens, with $F = M \times -$: (1) is `put (s, get s) = s`; (2) is `get (put (s, b)) = b` together with `put (put (s, b), c) = put (s, c)`, the latter appearing as "the residual is untouched by `put`" for a constant-complement representative;
 * for a prism, with $F = M + -$: (1) is "match, then rebuild whichever side you got, is the identity"; (2) is `match (review b) = Right b`;
