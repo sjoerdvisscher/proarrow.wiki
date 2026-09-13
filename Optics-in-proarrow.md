@@ -123,21 +123,39 @@ class (Profunctor p, Profunctor q) => SetterFl p q where
 class (SetterFl p q, FoldFl p q) => TravFl p q where
   travP :: (StrongDistributiveProfunctor r, Strong ProdAction r) => p s a -> q b t -> r a b -> r s t
 
-class (AffineTravFl p q, GetterFl p q) => LensFl p q where
+class (AffineTravFl p q, GetterFl p q, GlassFl p q) => LensFl p q where
   putP :: HasBinaryProducts k => p s a -> q b t -> (s && b) ~> t
+
+class (GetterFl p q, MonTravFl p q, AffineTravFl p q, GlassFl p q) => MonLensFl p q where
+  withMonLensP :: SymMonoidal k => p s a -> q b t -> (forall m. Ob m => ComonoidOn m -> (s ~> m ** a) -> (m ** b ~> t) -> r) -> r
 
 class (AffineTravFl p q, GetterFl q p, MonTravFl p q) => PrismFl p q where
   matchingP :: HasBinaryCoproducts k => p s a -> q b t -> s ~> (t || a)
 
-class (SetterFl p q) => GrateFl p q where
+class (SetterFl p q) => GlassFl p q where
+  glassP :: CCC k => p s a -> q b t -> (s && ((s ~~> a) ~~> b)) ~> t
+
+class (KaleidoFl p q, GlassFl p q) => GrateFl p q where
   zipWithP :: (Closed k, SymMonoidal k) => p s a -> q b t -> (forall x. ((x ~~> a) ~> b) -> (x ~~> s) ~> t)
 
-class (MonTravFl p q, GrateFl p q) => KaleidoFl p q where
-  kaleidoP :: MonoidalProfunctor r => p s a -> q b t -> r a b -> r s t
+class (SetterFl p q) => CotravFl p q where
+  cotravP :: Cotraversable r => p s a -> q b t -> r a b -> r s t
+
+class (CotravFl p q) => KaleidoFl p q where
+  kaleidoP :: Kaleidoscopic r => p s a -> q b t -> r a b -> r s t
+
+class (MonTravFl p q, GrateFl p q) => PowerGrateFl p q where
+  powerGrateP :: MonoidalProfunctor r => p s a -> q b t -> r a b -> r s t
 
 class (SetterFl p q, SetterFl q p) => TracerFl p q where
   withTracerP :: Monoidal k => p s a -> q b t -> (forall m. (m ** s ~> a) -> (b ~> m ** t) -> r) -> r
 ```
+
+Notice `CotravFl` and `KaleidoFl` next to `MonTravFl`: they are the same square with the quantifier moved. All three rest on a distributive law `t :.: p ~> p :.: t` between a functor `t` and a `StrongDistributiveProfunctor` `p` (in `Type`, `sequenceA :: t (f a) -> f (t a)`). A monoidal traversal fixes a traversable `t` as the witness and eliminates through every `p`. The two new flavors fix a representable `p` -- an applicative functor rendered as a profunctor -- as the witness and eliminate through the carriers it passes through. A cotraversal passes through every `Cotraversable` carrier, the class whose law is that square with `p` arbitrary: the literal mirror of a traversal, true of finite shapes. A kaleidoscope passes through every `Kaleidoscopic` carrier, the same square for representable `p` only: that is Clarke et al.'s kaleidoscope, the optic for the action of applicative functors, and in `Type` it admits the unbounded shapes, `Costar t` for a `Traversable t`. Those are not `Cotraversable`: a list can pass a strong distributive profunctor through only by knowing it is an applicative, and a generic structural recursion diverges on strict witnesses. Every `Cotraversable` carrier is `Kaleidoscopic`, so the kaleidoscope is the stronger flavor. `PowerGrateFl` is its fixed-arity fragment, the tensor powers; with the arity fixed, any functor carrier distributes by unzipping, which is why it can be eliminated through a bare `MonoidalProfunctor`.
+
+Notice `GlassFl` above both `LensFl` and `GrateFl`: the glass is Clarke et al.'s optic for the action $C \times (D \Rightarrow -)$, the join of the lens and the grate, and its single leg `(s && ((s ~~> a) ~~> b)) ~> t` hands the eliminator the source together with a *consumer of selectors* `(s ~~> a) ~~> b`. A lens witness applies the consumer to its own `get`; a grate witness ignores the source and feeds the consumer its exponent's selectors; a composite threads the outer selector through the inner one. The method carries `CCC k` itself rather than putting a constraint on the witnesses, and that is deliberate: the glass needs products, exponentials *and* the tensor to be the product, and asking for `CopyDiscard` of the category instead sends GHC's solver into a loop on the nested exponential, while `CCC` in the method leaves the instances free to demand only what their witness needs (`Monoidal k` for the tensor powers, `Comonoid m` for a residual).
+
+Notice `MonLensFl` next to `LensFl`: the same shape, with the residual carried through the tensor and constrained to be a comonoid instead of being recoverable from `s` by projection. `withMonLensP` hands that comonoid back as a value, `ComonoidOn m`, rather than as a `Comonoid m` constraint, because the residual of a composite is a tensor `mo ** mi` and that of the identity is `Unit`, and type families cannot head an instance; the value-level `tensorComonoid` and `unitComonoid` need no instance, which is also why the method asks for symmetry (a tensor of comonoids is a comonoid only in a symmetric monoidal category).
 
 Notice `GetterFl q p` (arguments swapped) in the superclasses of `PrismFl`: a prism's build leg is a getter read backwards, which is what makes `re prism` a getter. Notice too that `FoldFl` and `GetterFl` never mention `q` in their methods — those are the one-sided optics, and the type of `t`, `b` is genuinely unconstrained (and may live in a different category).
 
@@ -147,18 +165,22 @@ The witness pairs in each flavor are the ones you would guess from the coend rep
 |---|---|---|
 | `LensFl` | `(Rep (Product s), Corep (Product s))` | $M = S$ in $\int^M C(S, M\times A)\times D(M\times B, T)$ |
 | `PrismFl` | `(Rep (Coproduct t), Corep (Coproduct t))` | $M = T$ in $\int^M C(S, M+A)\times D(M+B,T)$ |
-| `GrateFl` | `(Rep (Exp m), Corep (Exp m))` | $\int^M C(S, M \multimap A) \times D(M\multimap B, T)$ |
+| `GlassFl` | the lens and grate pairs, and everything below them; `glass` itself uses `(Rep (Product s) :.: Rep (Exp (s ~~> a)), Corep (Exp (s ~~> a)) :.: Corep (Product s))` | $\int^{C, D} C(S, C\times (D \Rightarrow A))\times D(C\times(D\Rightarrow B), T)$, the glass of Clarke et al. |
+| `GrateFl` | `(Rep (Exp m), Corep (Exp m))` for a comonoid `m` (then `m ~~> -` is the reader applicative, so a grate is a kaleidoscope) | $\int^M C(S, M \multimap A) \times D(M\multimap B, T)$ |
 | `TravFl`, `MonTravFl` | `(t, RepCostar t)` for representable `Traversable t`; `(CorepStar t, t)` for corepresentable `Cotraversable t`; plus the juxtaposition composites `Beside`/`BesideSum` (tensor or coproduct, then `p1 :**: p2`, then the diagonal `Rep Diag`), `UnitW`, `ZeroW`, and `Rep (ActionAt Tensor m)` for a comonoid `m` | `Traversable` functors |
-| `KaleidoFl` | `(Two, CoTwo)`, `(Pow n, CoPow n)` | $\int^{n} C(S, A^{\otimes n})\times D(B^{\otimes n}, T)$ |
+| `CotravFl`, `KaleidoFl` | `(p, RepCostar p)` for any representable `StrongDistributiveProfunctor p`; `(Rep (ActionAt Tensor m), Corep (ActionAt Tensor m))` for a monoid `m` (the writer applicative) | $\int^{F \in \mathrm{App}} C(S, FA)\times D(FB, T)$, the kaleidoscope of Clarke et al.; the two flavors differ only in their carriers |
+| `PowerGrateFl` | `(Pow n, CoPow n)` | $\int^{n} C(S, A^{\otimes n})\times D(B^{\otimes n}, T)$: the tensor powers, i.e. the reader applicatives |
 | `TracerFl` | `(Corep (ActionAt Tensor m), Rep (ActionAt Tensor m))` in a traced monoidal category | $\int^M C(M\otimes S, A)\times D(B, M\otimes T)$ |
-| `MonLensFl` | `(Rep (ActionAt Tensor m), Corep (ActionAt Tensor m))` for a comonoid `m` | $\int^{M \text{ comonoid}} C(S, M\otimes A)\times D(M\otimes B,T)$ |
+| `MonLensFl` | `(Rep (ActionAt Tensor m), Corep (ActionAt Tensor m))` for a comonoid `m`; in a cartesian category also an affine traversal and a glass, but never a `LensFl` (see below) | $\int^{M \text{ comonoid}} C(S, M\otimes A)\times D(M\otimes B,T)$ |
+| `AlgLensFl m` | `(Rep (ActionAt Tensor x), Corep (ActionAt Tensor x))` for a comonoid `x` that is an `Algebra m` of the monad `m` (a representable promonad on `k`) | Riley's algebraic lenses: $\int^{x \in \mathrm{Alg}(m)} C(S, x\times A)\times D(x\times B, T)$ |
+| `ClassifyFl l` | the same pair, for `x` an `l`-algebra that is a monoid (the list monad's algebras) | the classifying lens: `AlgLensFl l` and `KaleidoFl` at once, since a product by a monoid is applicative |
 | `GetterFl` | `(Id, TerminalProfunctor)` | one-sided |
 | `Flip GetterFl` (review) | `(TerminalProfunctor, Id)` | one-sided |
 | `ActFl act` | `(Rep (ActionAt act x), Corep (ActionAt act x))` | $\int^{x} C(S, x\bullet A)\times D(x\bullet B, T)$, literally |
 
-`IsoFl` is simply the conjunction of the five maximal flavors (`LensFl`, `PrismFl`, `KaleidoFl`, `MonLensFl`, `TracerFl`). `AffineTravFl` (methods `affineMatch`, `affineSet`) and `AffineFoldFl` (`previewP`) are ordinary flavors, but their only generating witnesses are the lens and prism ones — an affine traversal witness only ever arises by composing those two, which is why `affineTraversal` is literally `convert (l % p)`.
+`IsoFl` is simply the conjunction of the five maximal flavors (`LensFl`, `PrismFl`, `PowerGrateFl`, `MonLensFl`, `TracerFl`). `AffineTravFl` (methods `affineMatch`, `affineSet`) and `AffineFoldFl` (`previewP`) are ordinary flavors, but their only generating witnesses are the lens, prism and monoidal-lens ones — an affine traversal witness only ever arises by composing those, which is why `affineTraversal` is literally `convert (l % p)`.
 
-The table also shows the payoff of making flavors classes rather than data: one and the same profunctor pair belongs to several flavors under different side conditions. The tensor-action pair `(Rep (ActionAt Tensor m), Corep (ActionAt Tensor m))` — legs `s ~> m ** a` and `m ** b ~> t` — is a setter witness in any monoidal category, a fold, traversal, getter and monoidal-lens witness when `m` is a comonoid (the counit discards the residual), the generator of tensor strength for the free traversal profunctor, and, read the other way round, a tracer witness in a traced monoidal category. `mkMonoidal @m` and `monLens @m` build the very same `ExOptic` value; they differ only in which flavor it is tagged with.
+The table also shows the payoff of making flavors classes rather than data: one and the same profunctor pair belongs to several flavors under different side conditions. The tensor-action pair `(Rep (ActionAt Tensor m), Corep (ActionAt Tensor m))` — legs `s ~> m ** a` and `m ** b ~> t` — is a setter witness in any monoidal category, a fold, traversal, getter and monoidal-lens witness when `m` is a comonoid (the counit discards the residual), and then also an affine-traversal and a glass witness, because `affineSet` and `glassP` ask for a cartesian category in their own constraints, where the tensor is the product and the residual can be projected out — but not a lens witness, because `putP` promises to work with binary products alone, where tensor and product are unrelated; an algebraic-lens witness when `m` is moreover an algebra for a monad (the algebra lets `put` see a whole computation of sources, which is what classifying is), a kaleidoscope witness when `m` is a monoid (then `m ** -` is the writer applicative), the generator of tensor strength for the free traversal profunctor, and, read the other way round, a tracer witness in a traced monoidal category. `mkMonoidal @m` and `monLens @m` build the very same `ExOptic` value; they differ only in which flavor it is tagged with.
 
 ### Subtyping is the superclass relation
 
@@ -171,26 +193,13 @@ class SubFlavor w1 w2 where
 instance SubFlavor LensFl GetterFl where subFlavor r = r
 ```
 
-which plays the role of `optics`' `Is k l`. The lattice, weakest at the top:
+which plays the role of `optics`' `Is k l`. The lattice, weakest at the top (dotted nodes are one-sided flavors, whose methods never mention the second witness; dashed nodes are indexed by a monad and so have no edge to `Iso`):
 
-```
-        Fold                           Setter
-       /    \                         /   \  \
-      /      \                       /     \  `---.
-AffineFold    \                     /       \      \
-  |    \       `---- Traversal ----'       Grate  Tracer
-  |     \           /         \               |       |
-  |      \         /           \              |       |
-Getter  AffineTraversal     MonoidalTraversal |       |
-  |  \ /              \     /  /          |   |       |
-  |   X             .--\---'  /   Review  |   |       |
-  |  / \           /    \    /    /       |   |       |
- Lens   MonoidalLens    Prism----'    Kaleidoscope    |
-   \         \           /               /            /
-    \         \         /               /            /
-     `---------`---+---'---------------'------------'
-                  Iso
-```
+![The optics subtyping lattice](https://raw.githubusercontent.com/sjoerdvisscher/proarrow/main/proarrow/lattice.svg)
+
+`AlgebraicLens m` sits below `MonoidalLens`: it is indexed by the monad, so `Iso` has no edge to it. The monad is any representable promonad `m` on `k` that is oplax monoidal (so residuals can be paired under it), and the algebra of the residual travels through `withAlgP` as a value, `m % x ~> x`, which is why composites need no instance for products of algebras. In `Type` the monad is `Star (Prelude f)` for a Haskell monad `f`. Its list-monad case, `ClassifyingLens`, sits below `Kaleidoscope` (hence `Cotraversal`) as well, and that meet is what Clarke et al.'s Remark 3.28 asks for: a lens composed with a kaleidoscope is not a kaleidoscope, because a product functor is not applicative, but a product by a monoid is, so a classifying lens composed with a kaleidoscope is a kaleidoscope again. In the library that is a type: `convert (measure % aggregate) :: Kaleidoscope' Flower Float`, eliminated at `Costar []` by `kaleidoscopeOf`, the `>-` of vitrea. `Grate` is below `Kaleidoscope` by the same move that put the algebraic lens below it: the reader `m ~~> -` is applicative exactly when the exponent `m` is a comonoid, so the grate witness asks for that of its exponent rather than for a cartesian category. In a `CopyDiscard` category every object qualifies and nothing is lost; elsewhere a grate with a non-comonoid exponent is not an optic of this library, which is the price of the edge.
+
+`Glass` sits directly under `Setter`, above `Lens`, `Grate` and `MonoidalLens`. It is the one flavor whose generating witnesses are all inherited: a glass is built from the lens witness at `s` composed with the grate witness at `s ~~> a`, and `PowerGrate`, being below `Grate`, is a glass as well — each of its `n` positions feeds the consumer the selector "project this focus", which is what the cartesian `splitPowC` computes. `MonoidalLens` under `AffineTraversal` and `Glass` but not under `Lens` is the one place where the lattice records a fact about method constraints rather than about actions: with `Cartesian` in scope the two lens flavors coincide, and `affineSet` and `glassP` have it, while `putP` deliberately does not.
 
 Composition of optics of different flavors needs no join computation. `l % p` has constraint `c1 :&&: c2`, a conjunction that every consumer discharges one conjunct at a time, so the composite is automatically usable at the meet of the two flavors. `convert` is only needed to *store* it at a named type.
 
@@ -204,6 +213,7 @@ The neatest consequence of defining flavors by their methods is that no flavor n
 view     o   = withLegs @GetterFl o \p _ -> getP p
 over     o f = withLegs @SetterFl o \p q -> overP p q f
 withLens o k = withLegs @LensFl   o \p q -> k (getP p) (putP p q)
+withGlass o k = withLegs @GlassFl o \p q -> k (glassP p q)
 traverseOf o r = withLegs @TravFl o \p q -> travP p q r
 ```
 
