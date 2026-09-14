@@ -67,7 +67,7 @@ Two remarks for the mixed-optics reader:
 data ExOptic (w :: FLAVOR j k) a b s t where
   ExOptic :: (w p q, Profunctor p, Profunctor q) => p s a -> q b t -> ExOptic w a b s t
 
-instance (SubFlavor v w, Flavor w) => Prostrong v (ExOptic w a b) where
+instance (forall p q. v p q => Sub w p q, Flavor w) => Prostrong v (ExOptic w a b) where
   proact (f :.: ExOptic p q :.: g) = ExOptic (f :.: p) (q :.: g)     -- absorb by composing witnesses
 ```
 
@@ -184,16 +184,15 @@ The table also shows the payoff of making flavors classes rather than data: one 
 
 ### Subtyping is the superclass relation
 
-Because `LensFl p q` has `GetterFl p q` as a superclass, every lens witness is a getter witness, so a lens *is* a getter. The library exposes this as a class
+Because `LensFl p q` has `GetterFl p q` as a superclass, every lens witness is a getter witness, so a lens *is* a getter. There is no separate subtyping class to maintain: the bridge instance above asks for the quantified constraint
 
 ```haskell
-class SubFlavor w1 w2 where
-  subFlavor :: (w1 p q) => ((w2 p q) => r) -> r
-
-instance SubFlavor LensFl GetterFl where subFlavor r = r
+forall p q. v p q => Sub w p q
 ```
 
-which plays the role of `optics`' `Is k l`. The lattice, weakest at the top (dotted nodes are one-sided flavors, whose methods never mention the second witness; dashed nodes are indexed by a monad and so have no edge to `Iso`):
+which plays the role of `optics`' `Is k l`, except that it is *derived* from the superclasses rather than enumerated edge by edge — adding a superclass to a flavor class adds the edge. (`Sub w p q` is `w p q` as a one-instance class, a small concession to GHC's constraint solver; the Haddocks explain it.)
+
+The lattice, weakest at the top (dotted nodes are one-sided flavors, whose methods never mention the second witness; dashed nodes are indexed by a monad and so have no edge to `Iso`):
 
 ![The optics subtyping lattice](https://raw.githubusercontent.com/sjoerdvisscher/proarrow/main/proarrow/lattice.svg)
 
@@ -203,7 +202,7 @@ which plays the role of `optics`' `Is k l`. The lattice, weakest at the top (dot
 
 Composition of optics of different flavors needs no join computation. `l % p` has constraint `c1 :&&: c2`, a conjunction that every consumer discharges one conjunct at a time, so the composite is automatically usable at the meet of the two flavors. `convert` is only needed to *store* it at a named type.
 
-`re` is a flavor operation too: `Flip w` swaps the two components of every witness pair, and `SubFlavor` is preserved by `Flip`, so `re lens :: Review`, `re prism :: Getter`, and `re . re` gets you back. A prism is also literally a lens in the opposite category — `toOpLens`/`fromOpLens` witness the equivalence by eliminating to legs and rebuilding over `OPPOSITE k`.
+`re` is a flavor operation too: `Flip w` swaps the two components of every witness pair, and since `Flip w q p` is just `w p q` as a class with one instance, the superclass entailments carry over to `Flip` for free, so `re lens :: Review`, `re prism :: Getter`, and `re . re` gets you back. A prism is also literally a lens in the opposite category — `toOpLens`/`fromOpLens` witness the equivalence by eliminating to legs and rebuilding over `OPPOSITE k`.
 
 ### One carrier for every flavor
 
