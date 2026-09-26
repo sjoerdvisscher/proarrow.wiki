@@ -4,7 +4,7 @@ The object variables of a law are single wires, labelled *a* to *e*, and the arb
 
 The pictures are made by `Proarrow.Tools.Diagrams.Svg`, which lays each diagram out from how it is built: a tensor puts its sides next to each other, a composite stacks them with a band of wires in between, and a trace draws its loops. Some sections are drawn with options that show more of the structure; the code under each heading says which.
 
-[Category](#category) · [Monoidal](#monoidal) · [Symmetric monoidal](#symmetric-monoidal) · [Traced](#traced) · [*-autonomous](#-autonomous) · [Closed](#closed) · [Compact closed](#compact-closed) · [Monoids](#monoids) · [Comonoids](#comonoids) · [Frobenius](#frobenius)
+[Category](#category) · [Monoidal](#monoidal) · [Symmetric monoidal](#symmetric-monoidal) · [Traced](#traced) · [*-autonomous](#-autonomous) · [Closed](#closed) · [Compact closed](#compact-closed) · [Monoids](#monoids) · [Comonoids](#comonoids) · [Copy and discard](#copy-and-discard) · [Frobenius](#frobenius)
 
 ## Category
 
@@ -110,6 +110,17 @@ Every object is a comonoid: the discard point is a counit for the copy point, wh
 <table>
 <tr><td align="center" valign="top"><b>left counit</b><br><img src="images/law-diagrams/comonoids-1.svg" alt="left counit" width="192"></td><td align="center" valign="top"><b>right counit</b><br><img src="images/law-diagrams/comonoids-2.svg" alt="right counit" width="192"></td><td align="center" valign="top"><b>coassociativity</b><br><img src="images/law-diagrams/comonoids-3.svg" alt="coassociativity" width="256"></td></tr>
 <tr><td align="center" valign="top"><b>cocommutativity</b><br><img src="images/law-diagrams/comonoids-4.svg" alt="cocommutativity" width="192"></td></tr>
+</table>
+
+## Copy and discard
+
+A copy-discard category copies and discards with its supplied comonoids, and these respect the tensor: copying or discarding a pair is copying or discarding both parts, and on the unit they do nothing. Drawn with explicit coherence, so the unit wire and the regrouping show.
+
+`lawSvgsWith @CopyDiscardStructures defaultOptions{explicitCoherence = True}`
+
+<table>
+<tr><td align="center" valign="top"><b>copy is comult</b><br><img src="images/law-diagrams/copydiscard-1.svg" alt="copy is comult" width="192"></td><td align="center" valign="top"><b>discard is counit</b><br><img src="images/law-diagrams/copydiscard-2.svg" alt="discard is counit" width="128"></td><td align="center" valign="top"><b>copy of a tensor</b><br><img src="images/law-diagrams/copydiscard-3.svg" alt="copy of a tensor" width="300"></td></tr>
+<tr><td align="center" valign="top"><b>discard of a tensor</b><br><img src="images/law-diagrams/copydiscard-4.svg" alt="discard of a tensor" width="192"></td><td align="center" valign="top"><b>copy of the unit</b><br><img src="images/law-diagrams/copydiscard-5.svg" alt="copy of the unit" width="192"></td><td align="center" valign="top"><b>discard of the unit</b><br><img src="images/law-diagrams/copydiscard-6.svg" alt="discard of the unit" width="128"></td></tr>
 </table>
 
 ## Frobenius
