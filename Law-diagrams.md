@@ -12,17 +12,9 @@ Identities are units for composition, which is associative. Drawn with explicit 
 
 `lawSvgsWith @'[CategoryOf] defaultOptions{explicitIdentities = True}`
 
-**left identity**
-
-![left identity](images/law-diagrams/category-1.svg)
-
-**right identity**
-
-![right identity](images/law-diagrams/category-2.svg)
-
-**associativity**
-
-![associativity](images/law-diagrams/category-3.svg)
+<table>
+<tr><td align="center" valign="top"><b>left identity</b><br><img src="images/law-diagrams/category-1.svg" alt="left identity" width="128"></td><td align="center" valign="top"><b>right identity</b><br><img src="images/law-diagrams/category-2.svg" alt="right identity" width="128"></td><td align="center" valign="top"><b>associativity</b><br><img src="images/law-diagrams/category-3.svg" alt="associativity" width="128"></td></tr>
+</table>
 
 ## Monoidal
 
@@ -30,69 +22,14 @@ Unitors and associator are invertible and natural, the tensor is a bifunctor, an
 
 `lawSvgsWith @'[Monoidal] defaultOptions{explicitCoherence = True}`
 
-**leftUnitor left inverse**
-
-![leftUnitor left inverse](images/law-diagrams/monoidal-1.svg)
-
-**leftUnitor right inverse**
-
-![leftUnitor right inverse](images/law-diagrams/monoidal-2.svg)
-
-**rightUnitor left inverse**
-
-![rightUnitor left inverse](images/law-diagrams/monoidal-3.svg)
-
-**rightUnitor right inverse**
-
-![rightUnitor right inverse](images/law-diagrams/monoidal-4.svg)
-
-**associator left inverse**
-
-![associator left inverse](images/law-diagrams/monoidal-5.svg)
-
-**associator right inverse**
-
-![associator right inverse](images/law-diagrams/monoidal-6.svg)
-
-**tensor identity**
-
-![tensor identity](images/law-diagrams/monoidal-7.svg)
-
-**tensor interchange**
-
-![tensor interchange](images/law-diagrams/monoidal-8.svg)
-
-**leftUnitor naturality**
-
-![leftUnitor naturality](images/law-diagrams/monoidal-9.svg)
-
-**leftUnitorInv naturality**
-
-![leftUnitorInv naturality](images/law-diagrams/monoidal-10.svg)
-
-**rightUnitor naturality**
-
-![rightUnitor naturality](images/law-diagrams/monoidal-11.svg)
-
-**rightUnitorInv naturality**
-
-![rightUnitorInv naturality](images/law-diagrams/monoidal-12.svg)
-
-**associator naturality**
-
-![associator naturality](images/law-diagrams/monoidal-13.svg)
-
-**associatorInv naturality**
-
-![associatorInv naturality](images/law-diagrams/monoidal-14.svg)
-
-**triangle identity**
-
-![triangle identity](images/law-diagrams/monoidal-15.svg)
-
-**pentagon identity**
-
-![pentagon identity](images/law-diagrams/monoidal-16.svg)
+<table>
+<tr><td align="center" valign="top"><b>leftUnitor left inverse</b><br><img src="images/law-diagrams/monoidal-1.svg" alt="leftUnitor left inverse" width="192"></td><td align="center" valign="top"><b>leftUnitor right inverse</b><br><img src="images/law-diagrams/monoidal-2.svg" alt="leftUnitor right inverse" width="160"></td><td align="center" valign="top"><b>rightUnitor left inverse</b><br><img src="images/law-diagrams/monoidal-3.svg" alt="rightUnitor left inverse" width="192"></td></tr>
+<tr><td align="center" valign="top"><b>rightUnitor right inverse</b><br><img src="images/law-diagrams/monoidal-4.svg" alt="rightUnitor right inverse" width="160"></td><td align="center" valign="top"><b>associator left inverse</b><br><img src="images/law-diagrams/monoidal-5.svg" alt="associator left inverse" width="256"></td><td align="center" valign="top"><b>associator right inverse</b><br><img src="images/law-diagrams/monoidal-6.svg" alt="associator right inverse" width="256"></td></tr>
+<tr><td align="center" valign="top"><b>tensor identity</b><br><img src="images/law-diagrams/monoidal-7.svg" alt="tensor identity" width="192"></td><td align="center" valign="top"><b>tensor interchange</b><br><img src="images/law-diagrams/monoidal-8.svg" alt="tensor interchange" width="192"></td><td align="center" valign="top"><b>leftUnitor naturality</b><br><img src="images/law-diagrams/monoidal-9.svg" alt="leftUnitor naturality" width="192"></td></tr>
+<tr><td align="center" valign="top"><b>leftUnitorInv naturality</b><br><img src="images/law-diagrams/monoidal-10.svg" alt="leftUnitorInv naturality" width="192"></td><td align="center" valign="top"><b>rightUnitor naturality</b><br><img src="images/law-diagrams/monoidal-11.svg" alt="rightUnitor naturality" width="192"></td><td align="center" valign="top"><b>rightUnitorInv naturality</b><br><img src="images/law-diagrams/monoidal-12.svg" alt="rightUnitorInv naturality" width="192"></td></tr>
+<tr><td align="center" valign="top"><b>associator naturality</b><br><img src="images/law-diagrams/monoidal-13.svg" alt="associator naturality" width="256"></td><td align="center" valign="top"><b>associatorInv naturality</b><br><img src="images/law-diagrams/monoidal-14.svg" alt="associatorInv naturality" width="256"></td><td align="center" valign="top"><b>triangle identity</b><br><img src="images/law-diagrams/monoidal-15.svg" alt="triangle identity" width="256"></td></tr>
+<tr><td align="center" valign="top"><b>pentagon identity</b><br><img src="images/law-diagrams/monoidal-16.svg" alt="pentagon identity" width="300"></td></tr>
+</table>
 
 ## Symmetric monoidal
 
@@ -100,17 +37,9 @@ The swap undoes itself, is natural, and satisfies the hexagon. Drawn with explic
 
 `lawSvgsWith @SymMonoidalStructures defaultOptions{explicitSwaps = True}`
 
-**swap self-inverse**
-
-![swap self-inverse](images/law-diagrams/symmetric-1.svg)
-
-**swap naturality**
-
-![swap naturality](images/law-diagrams/symmetric-2.svg)
-
-**hexagon identity**
-
-![hexagon identity](images/law-diagrams/symmetric-3.svg)
+<table>
+<tr><td align="center" valign="top"><b>swap self-inverse</b><br><img src="images/law-diagrams/symmetric-1.svg" alt="swap self-inverse" width="192"></td><td align="center" valign="top"><b>swap naturality</b><br><img src="images/law-diagrams/symmetric-2.svg" alt="swap naturality" width="192"></td><td align="center" valign="top"><b>hexagon identity</b><br><img src="images/law-diagrams/symmetric-3.svg" alt="hexagon identity" width="256"></td></tr>
+</table>
 
 ## Traced
 
@@ -118,29 +47,10 @@ The trace of f over u feeds its u output back to its u input, drawn as a loop ro
 
 `lawSvgsWith @TracedStructures defaultOptions{explicitCoherence = True}`
 
-**naturality**
-
-![naturality](images/law-diagrams/traced-1.svg)
-
-**sliding**
-
-![sliding](images/law-diagrams/traced-2.svg)
-
-**vanishing (unit)**
-
-![vanishing (unit)](images/law-diagrams/traced-3.svg)
-
-**vanishing (tensor)**
-
-![vanishing (tensor)](images/law-diagrams/traced-4.svg)
-
-**superposing**
-
-![superposing](images/law-diagrams/traced-5.svg)
-
-**yanking**
-
-![yanking](images/law-diagrams/traced-6.svg)
+<table>
+<tr><td align="center" valign="top"><b>naturality</b><br><img src="images/law-diagrams/traced-1.svg" alt="naturality" width="220"></td><td align="center" valign="top"><b>sliding</b><br><img src="images/law-diagrams/traced-2.svg" alt="sliding" width="220"></td><td align="center" valign="top"><b>vanishing (unit)</b><br><img src="images/law-diagrams/traced-3.svg" alt="vanishing (unit)" width="206"></td></tr>
+<tr><td align="center" valign="top"><b>vanishing (tensor)</b><br><img src="images/law-diagrams/traced-4.svg" alt="vanishing (tensor)" width="300"></td><td align="center" valign="top"><b>superposing</b><br><img src="images/law-diagrams/traced-5.svg" alt="superposing" width="284"></td><td align="center" valign="top"><b>yanking</b><br><img src="images/law-diagrams/traced-6.svg" alt="yanking" width="174"></td></tr>
+</table>
 
 ## *-autonomous
 
@@ -148,45 +58,12 @@ Duals and linear distribution. The dual of a wire is a wire of its own, labelled
 
 `lawSvgsWith @StarAutonomousStructures defaultOptions{fixedSpiders = False}`
 
-**dual identity**
-
-![dual identity](images/law-diagrams/starautonomous-1.svg)
-
-**dual composition**
-
-![dual composition](images/law-diagrams/starautonomous-2.svg)
-
-**linDist naturality**
-
-![linDist naturality](images/law-diagrams/starautonomous-3.svg)
-
-**dual left inverse**
-
-![dual left inverse](images/law-diagrams/starautonomous-4.svg)
-
-**dual right inverse**
-
-![dual right inverse](images/law-diagrams/starautonomous-5.svg)
-
-**linDist left inverse**
-
-![linDist left inverse](images/law-diagrams/starautonomous-6.svg)
-
-**linDist right inverse**
-
-![linDist right inverse](images/law-diagrams/starautonomous-7.svg)
-
-**doubleNegInv definition**
-
-![doubleNegInv definition](images/law-diagrams/starautonomous-8.svg)
-
-**doubleNeg left inverse**
-
-![doubleNeg left inverse](images/law-diagrams/starautonomous-9.svg)
-
-**doubleNeg right inverse**
-
-![doubleNeg right inverse](images/law-diagrams/starautonomous-10.svg)
+<table>
+<tr><td align="center" valign="top"><b>dual identity</b><br><img src="images/law-diagrams/starautonomous-1.svg" alt="dual identity" width="192"></td><td align="center" valign="top"><b>dual composition</b><br><img src="images/law-diagrams/starautonomous-2.svg" alt="dual composition" width="300"></td><td align="center" valign="top"><b>linDist naturality</b><br><img src="images/law-diagrams/starautonomous-3.svg" alt="linDist naturality" width="300"></td></tr>
+<tr><td align="center" valign="top"><b>dual left inverse</b><br><img src="images/law-diagrams/starautonomous-4.svg" alt="dual left inverse" width="256"></td><td align="center" valign="top"><b>dual right inverse</b><br><img src="images/law-diagrams/starautonomous-5.svg" alt="dual right inverse" width="256"></td><td align="center" valign="top"><b>linDist left inverse</b><br><img src="images/law-diagrams/starautonomous-6.svg" alt="linDist left inverse" width="288"></td></tr>
+<tr><td align="center" valign="top"><b>linDist right inverse</b><br><img src="images/law-diagrams/starautonomous-7.svg" alt="linDist right inverse" width="256"></td><td align="center" valign="top"><b>doubleNegInv definition</b><br><img src="images/law-diagrams/starautonomous-8.svg" alt="doubleNegInv definition" width="300"></td><td align="center" valign="top"><b>doubleNeg left inverse</b><br><img src="images/law-diagrams/starautonomous-9.svg" alt="doubleNeg left inverse" width="128"></td></tr>
+<tr><td align="center" valign="top"><b>doubleNeg right inverse</b><br><img src="images/law-diagrams/starautonomous-10.svg" alt="doubleNeg right inverse" width="128"></td></tr>
+</table>
 
 ## Closed
 
@@ -194,21 +71,10 @@ Currying and apply. The exponential is the *-autonomous one, the dual of a ⊗ b
 
 `lawSvgsWith @ClosedStructures defaultOptions{fixedSpiders = False}`
 
-**curry left inverse**
-
-![curry left inverse](images/law-diagrams/closed-1.svg)
-
-**curry right inverse**
-
-![curry right inverse](images/law-diagrams/closed-2.svg)
-
-**curry naturality**
-
-![curry naturality](images/law-diagrams/closed-3.svg)
-
-**^^^ from curry**
-
-![^^^ from curry](images/law-diagrams/closed-4.svg)
+<table>
+<tr><td align="center" valign="top"><b>curry left inverse</b><br><img src="images/law-diagrams/closed-1.svg" alt="curry left inverse" width="288"></td><td align="center" valign="top"><b>curry right inverse</b><br><img src="images/law-diagrams/closed-2.svg" alt="curry right inverse" width="256"></td><td align="center" valign="top"><b>curry naturality</b><br><img src="images/law-diagrams/closed-3.svg" alt="curry naturality" width="300"></td></tr>
+<tr><td align="center" valign="top"><b>internal hom on arrows</b><br><img src="images/law-diagrams/closed-4.svg" alt="internal hom on arrows" width="300"></td></tr>
+</table>
 
 ## Compact closed
 
@@ -216,37 +82,11 @@ The zigzag identities, with the duality unit and counit drawn as one bend each, 
 
 `lawSvgsWith @CompactClosedStructures defaultOptions{fixedSpiders = False}`
 
-**distribDual left inverse**
-
-![distribDual left inverse](images/law-diagrams/compactclosed-1.svg)
-
-**distribDual right inverse**
-
-![distribDual right inverse](images/law-diagrams/compactclosed-2.svg)
-
-**dualUnit left inverse**
-
-![dualUnit left inverse](images/law-diagrams/compactclosed-3.svg)
-
-**dualUnit right inverse**
-
-![dualUnit right inverse](images/law-diagrams/compactclosed-4.svg)
-
-**dualityUnit definition**
-
-![dualityUnit definition](images/law-diagrams/compactclosed-5.svg)
-
-**dualityCounit definition**
-
-![dualityCounit definition](images/law-diagrams/compactclosed-6.svg)
-
-**zigzag (a)**
-
-![zigzag (a)](images/law-diagrams/compactclosed-7.svg)
-
-**zigzag (Dual a)**
-
-![zigzag (Dual a)](images/law-diagrams/compactclosed-8.svg)
+<table>
+<tr><td align="center" valign="top"><b>distribDual left inverse</b><br><img src="images/law-diagrams/compactclosed-1.svg" alt="distribDual left inverse" width="256"></td><td align="center" valign="top"><b>distribDual right inverse</b><br><img src="images/law-diagrams/compactclosed-2.svg" alt="distribDual right inverse" width="256"></td><td align="center" valign="top"><b>dualUnit left inverse</b><br><img src="images/law-diagrams/compactclosed-3.svg" alt="dualUnit left inverse" width="64"></td></tr>
+<tr><td align="center" valign="top"><b>dualUnit right inverse</b><br><img src="images/law-diagrams/compactclosed-4.svg" alt="dualUnit right inverse" width="64"></td><td align="center" valign="top"><b>dualityUnit definition</b><br><img src="images/law-diagrams/compactclosed-5.svg" alt="dualityUnit definition" width="288"></td><td align="center" valign="top"><b>dualityCounit definition</b><br><img src="images/law-diagrams/compactclosed-6.svg" alt="dualityCounit definition" width="256"></td></tr>
+<tr><td align="center" valign="top"><b>zigzag (a)</b><br><img src="images/law-diagrams/compactclosed-7.svg" alt="zigzag (a)" width="192"></td><td align="center" valign="top"><b>zigzag (Dual a)</b><br><img src="images/law-diagrams/compactclosed-8.svg" alt="zigzag (Dual a)" width="192"></td></tr>
+</table>
 
 ## Monoids
 
@@ -255,21 +95,10 @@ Every object is a monoid: the unit point is a unit for the merge point, which is
 `lawSvgsWith @'[Monoidal, Supplies Monoid] defaultOptions{explicitCoherence = True}`  
 `lawSvgs @'[Monoidal, SymMonoidal, Supplies CommutativeMonoid]`
 
-**left unit**
-
-![left unit](images/law-diagrams/monoids-1.svg)
-
-**right unit**
-
-![right unit](images/law-diagrams/monoids-2.svg)
-
-**associativity**
-
-![associativity](images/law-diagrams/monoids-3.svg)
-
-**commutativity**
-
-![commutativity](images/law-diagrams/monoids-4.svg)
+<table>
+<tr><td align="center" valign="top"><b>left unit</b><br><img src="images/law-diagrams/monoids-1.svg" alt="left unit" width="192"></td><td align="center" valign="top"><b>right unit</b><br><img src="images/law-diagrams/monoids-2.svg" alt="right unit" width="192"></td><td align="center" valign="top"><b>associativity</b><br><img src="images/law-diagrams/monoids-3.svg" alt="associativity" width="256"></td></tr>
+<tr><td align="center" valign="top"><b>commutativity</b><br><img src="images/law-diagrams/monoids-4.svg" alt="commutativity" width="192"></td></tr>
+</table>
 
 ## Comonoids
 
@@ -278,21 +107,10 @@ Every object is a comonoid: the discard point is a counit for the copy point, wh
 `lawSvgsWith @'[Monoidal, Supplies Comonoid] defaultOptions{explicitCoherence = True}`  
 `lawSvgs @'[Monoidal, SymMonoidal, Supplies CocommutativeComonoid]`
 
-**left counit**
-
-![left counit](images/law-diagrams/comonoids-1.svg)
-
-**right counit**
-
-![right counit](images/law-diagrams/comonoids-2.svg)
-
-**coassociativity**
-
-![coassociativity](images/law-diagrams/comonoids-3.svg)
-
-**cocommutativity**
-
-![cocommutativity](images/law-diagrams/comonoids-4.svg)
+<table>
+<tr><td align="center" valign="top"><b>left counit</b><br><img src="images/law-diagrams/comonoids-1.svg" alt="left counit" width="192"></td><td align="center" valign="top"><b>right counit</b><br><img src="images/law-diagrams/comonoids-2.svg" alt="right counit" width="192"></td><td align="center" valign="top"><b>coassociativity</b><br><img src="images/law-diagrams/comonoids-3.svg" alt="coassociativity" width="256"></td></tr>
+<tr><td align="center" valign="top"><b>cocommutativity</b><br><img src="images/law-diagrams/comonoids-4.svg" alt="cocommutativity" width="192"></td></tr>
+</table>
 
 ## Frobenius
 
@@ -300,14 +118,6 @@ The monoids and comonoids together are special Frobenius algebras: a copy then a
 
 `lawSvgs @FrobeniusStructures`
 
-**speciality**
-
-![speciality](images/law-diagrams/frobenius-1.svg)
-
-**Frobenius (left)**
-
-![Frobenius (left)](images/law-diagrams/frobenius-2.svg)
-
-**Frobenius (right)**
-
-![Frobenius (right)](images/law-diagrams/frobenius-3.svg)
+<table>
+<tr><td align="center" valign="top"><b>speciality</b><br><img src="images/law-diagrams/frobenius-1.svg" alt="speciality" width="160"></td><td align="center" valign="top"><b>Frobenius (left)</b><br><img src="images/law-diagrams/frobenius-2.svg" alt="Frobenius (left)" width="224"></td><td align="center" valign="top"><b>Frobenius (right)</b><br><img src="images/law-diagrams/frobenius-3.svg" alt="Frobenius (right)" width="224"></td></tr>
+</table>
