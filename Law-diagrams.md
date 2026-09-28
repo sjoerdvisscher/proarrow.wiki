@@ -1,10 +1,10 @@
 The laws proarrow states as code, drawn as string diagrams. Each law is an equation between two ways of building an arrow, and each picture draws both sides exactly as the law builds them, without simplifying either one. So where a law says two different constructions agree, you see two different pictures next to each other.
 
-The object variables of a law are single wires, labelled *a* to *e*, and the arbitrary arrows a law asks for are boxes with the names the law gives them. Copying and merging are drawn as points, a dual wire is drawn hollow and labelled with ⁻¹, the unit is a dotted wire labelled **I**, and a trace is a loop round the side.
+The object variables of a law are single wires, labelled *a* to *e*, and the arbitrary arrows a law asks for are boxes with the names the law gives them. In the profunctor sections at the end, the elements a law is about are shaded boxes named *p*, *p′* and *p″* and the wires go up to *f*. Copying and merging are drawn as points, a dual wire is drawn hollow and labelled with ⁻¹, the unit is a dotted wire labelled **I**, and a trace is a loop round the side.
 
 The pictures are made by `Proarrow.Tools.Diagrams.Svg`, which lays each diagram out from how it is built: a tensor puts its sides next to each other, a composite stacks them with a band of wires in between, and a trace draws its loops. Some sections are drawn with options that show more of the structure; the code under each heading says which.
 
-[Category](#category) · [Monoidal](#monoidal) · [Symmetric monoidal](#symmetric-monoidal) · [Traced](#traced) · [*-autonomous](#-autonomous) · [Closed](#closed) · [Compact closed](#compact-closed) · [Monoids](#monoids) · [Comonoids](#comonoids) · [Copy and discard](#copy-and-discard) · [Frobenius](#frobenius)
+[Category](#category) · [Monoidal](#monoidal) · [Symmetric monoidal](#symmetric-monoidal) · [Traced](#traced) · [*-autonomous](#-autonomous) · [Closed](#closed) · [Compact closed](#compact-closed) · [Monoids](#monoids) · [Comonoids](#comonoids) · [Copy and discard](#copy-and-discard) · [Frobenius](#frobenius) · [Monoidal profunctor](#monoidal-profunctor) · [Strong](#strong) · [Costrong](#costrong)
 
 ## Category
 
@@ -125,10 +125,43 @@ A copy-discard category copies and discards with its supplied comonoids, and the
 
 ## Frobenius
 
-The monoids and comonoids together are special Frobenius algebras: a copy then a merge is the identity, and the Frobenius law holds. These are the spiders that make every other bend on this page work.
+The monoids and comonoids together are special Frobenius algebras: a copy then a merge is the identity, and the Frobenius law holds. These are the spiders that make every other bend here work.
 
 `lawSvgs @FrobeniusStructures`
 
 <table>
 <tr><td align="center" valign="top"><b>speciality</b><br><img src="images/law-diagrams/frobenius-1.svg" alt="speciality" width="160"></td><td align="center" valign="top"><b>Frobenius (left)</b><br><img src="images/law-diagrams/frobenius-2.svg" alt="Frobenius (left)" width="224"></td><td align="center" valign="top"><b>Frobenius (right)</b><br><img src="images/law-diagrams/frobenius-3.svg" alt="Frobenius (right)" width="224"></td></tr>
+</table>
+
+## Monoidal profunctor
+
+A monoidal profunctor puts elements side by side with **, with one as its unit. The unit laws and associativity hold up to the unitors and the associator, and ** is natural. The profunctor is drawn as the identity profunctor on diagrams, so an element is a shaded box. Drawn with explicit coherence.
+
+`proLawSvgsWith @MonoidalProfunctor defaultOptions{explicitCoherence = True}`
+
+<table>
+<tr><td align="center" valign="top"><b>left unit</b><br><img src="images/law-diagrams/monoidalprofunctor-1.svg" alt="left unit" width="160"></td><td align="center" valign="top"><b>right unit</b><br><img src="images/law-diagrams/monoidalprofunctor-2.svg" alt="right unit" width="160"></td><td align="center" valign="top"><b>associativity</b><br><img src="images/law-diagrams/monoidalprofunctor-3.svg" alt="associativity" width="291"></td></tr>
+<tr><td align="center" valign="top"><b>** naturality</b><br><img src="images/law-diagrams/monoidalprofunctor-4.svg" alt="** naturality" width="202"></td></tr>
+</table>
+
+## Strong
+
+Strength for the tensor: act puts a wire next to an element. Acting with the unit or with a tensor is the unitor or the associator, act is natural in the element, and an arrow on the extra wire can go above the element or below it. Drawn with explicit coherence.
+
+`proLawSvgsWith @(Strong Tensor) defaultOptions{explicitCoherence = True}`
+
+<table>
+<tr><td align="center" valign="top"><b>act unit</b><br><img src="images/law-diagrams/strong-1.svg" alt="act unit" width="160"></td><td align="center" valign="top"><b>act tensor</b><br><img src="images/law-diagrams/strong-2.svg" alt="act tensor" width="256"></td><td align="center" valign="top"><b>act naturality</b><br><img src="images/law-diagrams/strong-3.svg" alt="act naturality" width="192"></td></tr>
+<tr><td align="center" valign="top"><b>act dinaturality</b><br><img src="images/law-diagrams/strong-4.svg" alt="act dinaturality" width="192"></td></tr>
+</table>
+
+## Costrong
+
+Costrength for the tensor: coact feeds wires of an element back as a loop, as a trace does. An element with tensored ends is made from p with arbitrary arrows g and h around it. Coacting is natural, an arrow slides along the loop, and coacting with the unit or with a tensor is trivial or nests. Drawn with explicit coherence.
+
+`proLawSvgsWith @(Costrong Tensor) defaultOptions{explicitCoherence = True}`
+
+<table>
+<tr><td align="center" valign="top"><b>coact unit</b><br><img src="images/law-diagrams/costrong-1.svg" alt="coact unit" width="174"></td><td align="center" valign="top"><b>coact tensor</b><br><img src="images/law-diagrams/costrong-2.svg" alt="coact tensor" width="300"></td><td align="center" valign="top"><b>coact naturality</b><br><img src="images/law-diagrams/costrong-3.svg" alt="coact naturality" width="230"></td></tr>
+<tr><td align="center" valign="top"><b>coact sliding</b><br><img src="images/law-diagrams/costrong-4.svg" alt="coact sliding" width="220"></td></tr>
 </table>
