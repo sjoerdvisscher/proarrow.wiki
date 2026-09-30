@@ -4,7 +4,7 @@ The object variables of a law are single wires, labelled *a* to *e*, and the arb
 
 The pictures are made by `Proarrow.Tools.Diagrams.Svg`, which lays each diagram out from how it is built: a tensor puts its sides next to each other, a composite stacks them with a band of wires in between, and a trace draws its loops. Some sections are drawn with options that show more of the structure; the code under each heading says which.
 
-[Category](#category) · [Monoidal](#monoidal) · [Symmetric monoidal](#symmetric-monoidal) · [Traced](#traced) · [*-autonomous](#-autonomous) · [Closed](#closed) · [Compact closed](#compact-closed) · [Monoids](#monoids) · [Comonoids](#comonoids) · [Copy and discard](#copy-and-discard) · [Frobenius](#frobenius) · [Monoidal profunctor](#monoidal-profunctor) · [Strong](#strong) · [Costrong](#costrong)
+[Category](#category) · [Monoidal](#monoidal) · [Symmetric monoidal](#symmetric-monoidal) · [Traced](#traced) · [*-autonomous](#-autonomous) · [Closed](#closed) · [Isomix](#isomix) · [Compact closed](#compact-closed) · [Monoids](#monoids) · [Comonoids](#comonoids) · [Copy and discard](#copy-and-discard) · [Frobenius](#frobenius) · [Monoidal profunctor](#monoidal-profunctor) · [Strong](#strong) · [Costrong](#costrong)
 
 ## Category
 
@@ -54,9 +54,9 @@ The trace of f over u feeds its u output back to its u input, drawn as a loop ro
 
 ## *-autonomous
 
-Duals and linear distribution. The dual of a wire is a wire of its own, labelled with ⁻¹ and drawn hollow. A wire is bent with a cup or a cap, drawn as one bend: the half that runs backwards is the dual wire, and the style switches at the apex. Double negation is only a relabelling here, so its inverse laws are straight wires; the definition law compares it with the one derived from linDist and the duality unit. Drawn with free spider legs.
+Duals and linear distribution. The dual of a wire is a wire of its own, labelled with ⁻¹ and drawn hollow. A wire is bent with a cup or a cap, drawn as one bend: the half that runs backwards is the dual wire, and the style switches at the apex. Double negation is only a relabelling here, so its inverse laws are straight wires; the definition law compares it with the one derived from linDist and the duality unit.
 
-`lawSvgsWith @StarAutonomousStructures defaultOptions{fixedSpiders = False}`
+`lawSvgs @StarAutonomousStructures`
 
 <table>
 <tr><td align="center" valign="top"><b>dual identity</b><br><img src="images/law-diagrams/starautonomous-1.svg" alt="dual identity" width="192"></td><td align="center" valign="top"><b>dual composition</b><br><img src="images/law-diagrams/starautonomous-2.svg" alt="dual composition" width="300"></td><td align="center" valign="top"><b>linDist naturality</b><br><img src="images/law-diagrams/starautonomous-3.svg" alt="linDist naturality" width="300"></td></tr>
@@ -67,25 +67,34 @@ Duals and linear distribution. The dual of a wire is a wire of its own, labelled
 
 ## Closed
 
-Currying and apply. The exponential is the *-autonomous one, the dual of a ⊗ b⁻¹, so curry bends a wire round, and the part running backwards is a dual wire. Drawn with free spider legs, so the legs of a point trade places to avoid crossings.
+Currying and apply. The exponential is the *-autonomous one, the dual of a ⊗ b⁻¹, so curry bends a wire round, and the part running backwards is a dual wire.
 
-`lawSvgsWith @ClosedStructures defaultOptions{fixedSpiders = False}`
+`lawSvgs @ClosedStructures`
 
 <table>
 <tr><td align="center" valign="top"><b>curry left inverse</b><br><img src="images/law-diagrams/closed-1.svg" alt="curry left inverse" width="288"></td><td align="center" valign="top"><b>curry right inverse</b><br><img src="images/law-diagrams/closed-2.svg" alt="curry right inverse" width="256"></td><td align="center" valign="top"><b>curry naturality</b><br><img src="images/law-diagrams/closed-3.svg" alt="curry naturality" width="300"></td></tr>
 <tr><td align="center" valign="top"><b>internal hom on arrows</b><br><img src="images/law-diagrams/closed-4.svg" alt="internal hom on arrows" width="300"></td></tr>
 </table>
 
-## Compact closed
+## Isomix
 
-The zigzag identities, with the duality unit and counit drawn as one bend each, so a zigzag is a wire bent up and down again, dual on its middle stretch. The definition laws compare them with the ones derived from the *-autonomous structure.
+The unit of par is isomorphic to the unit: dualUnit and its inverse are drawn as a relabelling of the unit wire, so both inverse laws are empty diagrams. The duality counit joins a dual and its wire into the unit, drawn as one bend; its definition law compares it with the one derived from the *-autonomous structure, which goes into the unit of par first.
 
-`lawSvgsWith @CompactClosedStructures defaultOptions{fixedSpiders = False}`
+`lawSvgs @IsoMixStructures`
 
 <table>
-<tr><td align="center" valign="top"><b>distribDual left inverse</b><br><img src="images/law-diagrams/compactclosed-1.svg" alt="distribDual left inverse" width="256"></td><td align="center" valign="top"><b>distribDual right inverse</b><br><img src="images/law-diagrams/compactclosed-2.svg" alt="distribDual right inverse" width="256"></td><td align="center" valign="top"><b>dualUnit left inverse</b><br><img src="images/law-diagrams/compactclosed-3.svg" alt="dualUnit left inverse" width="64"></td></tr>
-<tr><td align="center" valign="top"><b>dualUnit right inverse</b><br><img src="images/law-diagrams/compactclosed-4.svg" alt="dualUnit right inverse" width="64"></td><td align="center" valign="top"><b>dualityUnit definition</b><br><img src="images/law-diagrams/compactclosed-5.svg" alt="dualityUnit definition" width="288"></td><td align="center" valign="top"><b>dualityCounit definition</b><br><img src="images/law-diagrams/compactclosed-6.svg" alt="dualityCounit definition" width="256"></td></tr>
-<tr><td align="center" valign="top"><b>zigzag (a)</b><br><img src="images/law-diagrams/compactclosed-7.svg" alt="zigzag (a)" width="192"></td><td align="center" valign="top"><b>zigzag (Dual a)</b><br><img src="images/law-diagrams/compactclosed-8.svg" alt="zigzag (Dual a)" width="192"></td></tr>
+<tr><td align="center" valign="top"><b>dualUnit left inverse</b><br><img src="images/law-diagrams/isomix-1.svg" alt="dualUnit left inverse" width="64"></td><td align="center" valign="top"><b>dualUnit right inverse</b><br><img src="images/law-diagrams/isomix-2.svg" alt="dualUnit right inverse" width="64"></td><td align="center" valign="top"><b>dualityCounit definition</b><br><img src="images/law-diagrams/isomix-3.svg" alt="dualityCounit definition" width="256"></td></tr>
+</table>
+
+## Compact closed
+
+The dual distributes over the tensor, and the zigzag identities hold, with the duality unit and counit drawn as one bend each, so a zigzag is a wire bent up and down again, dual on its middle stretch. The definition law compares the unit with the one derived from the *-autonomous structure; the counit comes from the isomix structure.
+
+`lawSvgs @CompactClosedStructures`
+
+<table>
+<tr><td align="center" valign="top"><b>distribDual left inverse</b><br><img src="images/law-diagrams/compactclosed-1.svg" alt="distribDual left inverse" width="256"></td><td align="center" valign="top"><b>distribDual right inverse</b><br><img src="images/law-diagrams/compactclosed-2.svg" alt="distribDual right inverse" width="256"></td><td align="center" valign="top"><b>dualityUnit definition</b><br><img src="images/law-diagrams/compactclosed-3.svg" alt="dualityUnit definition" width="288"></td></tr>
+<tr><td align="center" valign="top"><b>zigzag (a)</b><br><img src="images/law-diagrams/compactclosed-4.svg" alt="zigzag (a)" width="192"></td><td align="center" valign="top"><b>zigzag (Dual a)</b><br><img src="images/law-diagrams/compactclosed-5.svg" alt="zigzag (Dual a)" width="192"></td></tr>
 </table>
 
 ## Monoids
