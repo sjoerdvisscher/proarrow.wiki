@@ -101,27 +101,15 @@ fInt :: IntConstruction (I (W1 "b⁺") (W1 "b⁻")) (I (W1 "c⁺") (W1 "c⁻"))
 fInt = Int (node @'[Wire "b⁺", Wire "c⁻"] @'[Wire "b⁻", Wire "c⁺"] "f")
 ```
 
-### `rec` and `loop`
-
-A `rec` block may have more statements, as long as none of them uses a variable bound by an earlier statement of the same block. One statement with a nested pattern, as above, always qualifies. Otherwise there is `loop`, which gets the fed back value as a variable and returns its new value next to the result. It takes any body, but the type of the fed back variable has to be written out:
-
-```haskell
-loop @(F bm :** F bp) \u -> SMC.do
-  (bm, bp) <- u
-  (am, bp') <- g' (ap * bm)
-  (bm', cp) <- f' (bp * cm)
-  (am * cp) * (bm' * bp')
-```
-
 The composition is in [Proarrow/Category/Instance/IntConstruction.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/src/Proarrow/Category/Instance/IntConstruction.hs), and the picture in [test/Examples/IntComposition.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/test/Examples/IntComposition.hs).
 
-## Closed categories: `lam` and `$$`
+## Closed categories: `lam` and `!`
 
-In a closed category terms can be functions. `lam` binds a variable, which the body must use exactly once, and `$$` applies a function term to an argument term. Swapping the arguments of a curried function takes a dozen lines of `curry`, `apply` and associators when written by hand, and one line as a term:
+In a closed category terms can be functions. `lam` binds a variable, which the body must use exactly once, and `!` applies a function term to an argument term. Swapping the arguments of a curried function takes a dozen lines of `curry`, `apply` and associators when written by hand, and one line as a term:
 
 ```haskell
 flipExp :: (x ~~> (m ~~> a)) ~> (m ~~> (x ~~> a))
-flipExp = toSMC @(F x :-> F m :-> F a) @(F m :-> F x :-> F a) \f -> lam \m -> lam \x -> f $$ x $$ m
+flipExp = toSMC @(F x :-> F m :-> F a) @(F m :-> F x :-> F a) \f -> lam \m -> lam \x -> f ! x ! m
 ```
 
 The objects the exponentials need are found from the type annotations, so there are no `withObExp` calls to write.
@@ -141,7 +129,7 @@ l ** r = toSMC @(F x1 :** F y1) @(F m :-> F x2 :** F y2) \xy -> SMC.do
   (x, y) <- xy
   lam \i -> SMC.do
     (i1, i2) <- dup i
-    (l' x $$ i1) * (r' y $$ i2)
+    l' x ! i1 * r' y ! i2
 ```
 
 ## Duals: compact closed categories
@@ -180,8 +168,6 @@ A *-autonomous category has duals too, but no way to create a pair of wires from
 - `accept` binds an input: a pattern for an `a`, used in a command, gives a consumer of `a`. As logic this refutes `a`.
 - `emit` binds an output: a consumer of `a`, used in a command, gives a producer of `a`. As logic this is proof by contradiction, and in Haskell it is `callCC`.
 
-Between compact closed and *-autonomous categories sit the isomix ones, where the unit of par is isomorphic to the unit. There `annihilate` works as in a compact closed category, joining a dual with its wire into the unit, while tensor and par can still differ. Linear Haskell functions are an example. There the unit of par is the type `() %1 -> ()`, which has one value, just like `()`.
-
 ### Sessions
 
 This reading is also the one of Wadler's [*Propositions as Sessions*](https://homepages.inf.ed.ac.uk/wadler/papers/propositions-as-sessions/propositions-as-sessions-jfp-old.pdf), where a type describes a protocol, a process has a channel for each of its sessions, and connecting two processes on a channel is a cut. Its example is a shop. The buyer sends the name of a product and a credit card number, and gets a receipt back:
@@ -191,30 +177,14 @@ type Buy = F Name :** F Credit :** D (F Receipt)   -- Name ⊗ Credit ⊗ Receip
 type Sell = D Buy
 
 buyer r = put "tea" * put 1234 * r
-seller = call \() -> accept \(n, c, kr) -> compute (n * c) |> kr
+seller = closed $ accept \(name, credit, toBuyer) -> compute (name * credit) |> toBuyer
 
-deal = toSMC @I @(F Receipt) \() -> emit \r -> buyer r |> seller unit
+deal = toSMC @I @(F Receipt) \() -> emit \r -> buyer r |> seller
 ```
 
 Receiving a message is taking a tensor apart, and replying is sending into a consumer that came with the order. The buyer passes on where its receipt should go, `r`, and the seller sends the receipt there. The session of the seller is the dual of the buyer's, so the two meet in one `|>`, and `emit` turns the receipt that ends up in `r` into the result. Run in Linear Haskell functions, `deal` gives `"tea, paid with 1234"`.
 
-The paper ends every protocol in a unit, so that a channel is closed rather than left as the channel of the last message. Here messages are values, so the units are left out. A choice between buying and asking the price is a coproduct of the two protocols, offered by a seller that cases on it.
-
-### A broker
-
-A process with two sessions and neither of them its input is a par, written `a :## b` in a term's type and `Par a b` in the category. A broker stands between the buyer and the seller: it reads the order from one side, places it on the other, and passes the receipt back with a note. Its type is `D Buy :## Buy`, and `par` binds both sessions at once, as consumers:
-
-```haskell
-broker = call \() -> par \fromBuyer toSeller -> SMC.do
-  (n, c, kr) <- emit (cut fromBuyer)
-  n * c * accept (\r -> annotate r |> kr) |> toSeller
-
-brokeredDeal = toSMC @I @(F Receipt) \() -> emit \r -> accept (\k -> buyer r |> k) * seller unit |> broker unit
-```
-
-Neither side is the broker's input: both are consumers it is handed, and it reads from one and sends into the other. A par can always be turned into a function from one side to the other, but that would pick a direction the broker doesn't have. The buyer now gets `"tea, paid with 1234 (via broker)"`.
-
-The double negation maps, the symmetry of par and linear distributivity are among the examples of `Proarrow.Tools.SMC`, and the shop is [test/Examples/Sessions.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/test/Examples/Sessions.hs).
+A process with two channels is a par: `a :## b` in a term's type and `Par a b` in the category, built with `emit` and a pair pattern, `emit \(ka, kb) -> …`. [Producers, consumers and sessions](Producers-consumers-and-sessions) shows it on a broker between the buyer and the seller, and goes through all of this more slowly, next to CP, the μμ̃-calculus and the category itself. The shop and the broker are in [test/Examples/Sessions.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/test/Examples/Sessions.hs), and the double negation maps, the symmetry of par and linear distributivity among the examples of `Proarrow.Tools.SMC`.
 
 ## Additives
 
