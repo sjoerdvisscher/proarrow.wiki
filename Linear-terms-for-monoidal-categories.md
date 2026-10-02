@@ -1,12 +1,12 @@
-`Proarrow.Tools.SMC` builds morphisms of any symmetric monoidal category from ordinary Haskell functions on terms. Every variable must be used exactly once, and the types check this: the functions on terms are linear, and a term records which variables it uses, so using one twice, or not at all, doesn't compile. A variable is then just a wire, and nothing is copied or thrown away unless the term says so.
+`Proarrow.Tools.SMC` builds morphisms of any symmetric monoidal category from ordinary Haskell functions on terms. Every variable must be used exactly once, and the types check this: the functions on terms are linear, and a term records which variables it uses, so using one twice, or not at all, doesn't compile. A variable is then just a wire, and nothing is copied or thrown away unless the term says so. The design follows Jean-Philippe Bernardy and Arnaud Spiwack, [*Evaluating Linear Functions to Symmetric Monoidal Categories*](https://arxiv.org/abs/2103.06195) (Haskell Symposium 2021): their ports are SMC's terms, `encode` is `lift`, `decode` is `toSMC`, and their `!:` is `**`. SMC differs in keeping the context of a term in its type, so that merging two terms only reorders wires, where their implementation computes in the cartesian structure and shows afterwards that the result is monoidal.
 
-The same terms get more features as the category gets more structure. This page starts with the Toffoli gate, in a symmetric monoidal category, and composition in the Int construction, where recursive `do` gives terms for traced monoidal categories. Then it goes through the rest of linear logic: functions in closed categories, copying where the category allows it, duals in compact closed categories, inputs and outputs in *-autonomous ones, with sessions as an example, and the additives.
+The same terms get more features as the category gets more structure. This page starts with the Toffoli gate, in a symmetric monoidal category, and composition in the Int construction, where recursive `do` gives terms for traced monoidal categories. Then it goes through the rest of linear logic: functions in closed categories, copying where the category allows it, duals in compact closed categories, inputs and outputs in dialogue categories, with sessions as an example, and the additives.
 
 ## The Toffoli gate
 
 <img align="right" src="images/smc/toffoli-circuit.svg" alt="The Toffoli circuit as a string diagram" width="218">
 
-This example is ported from the examples of [linear-smc](https://github.com/jyp/linear-smc/blob/main/examples/Unitary.hs), the implementation that accompanies the paper *Evaluating Linear Functions to Symmetric Monoidal Categories*.
+This example is ported from the examples of [linear-smc](https://github.com/jyp/linear-smc/blob/main/examples/Unitary.hs), the library that accompanies Bernardy and Spiwack's paper.
 
 ### The circuit
 
@@ -140,7 +140,7 @@ In a compact closed category a pair of wires, one the dual of the other, can be 
 
 ```haskell
 snakeDualT :: Dual a ~> Dual a
-snakeDualT = toSMC @(D (F a)) \x -> SMC.do
+snakeDualT = toSMC @(Not (F a)) \x -> SMC.do
   (a, a') <- produce
   () <- annihilate x a
   a'
@@ -159,32 +159,33 @@ loopCC h = toSMC @(F a) \a -> SMC.do
   b
 ```
 
-## Inputs and outputs: *-autonomous categories
+## Inputs and outputs: dialogue categories
 
-A *-autonomous category has duals too, but no way to create a pair of wires from nothing, and joining a dual with its wire gives the unit of par, `D I`, rather than the unit. A term of `D a` then consumes an `a`: it is an output of type `a`, seen as an input. This is how System L, the μμ̃-calculus, reads its terms, and it treats inputs and outputs alike:
+A dialogue category has duals too, a negation `Not`, but no way to create a pair of wires from nothing, and joining a dual with its wire gives the unit of par, `Not I`, rather than the unit. A term of `Not a` then consumes an `a`: it is an output of type `a`, seen as an input. This is how System L, the μμ̃-calculus, reads its terms, and it treats inputs and outputs alike:
 
-- A `Term` of `a` produces an `a`, and a `Consumer` of `a`, a term of `D a`, consumes one.
-- `t |> k` sends the producer `t` into the consumer `k` (`cut k t` is the same, the other way round). The result is a `Command`, a term of `D I`.
-- `accept` binds an input: a pattern for an `a`, used in a command, gives a consumer of `a`. As logic this refutes `a`.
-- `emit` binds an output: a consumer of `a`, used in a command, gives a producer of `a`. As logic this is proof by contradiction, and in Haskell it is `callCC`.
+- A `Term` of `a` produces an `a`, and a `Consumer` of `a`, a term of `Not a`, consumes one.
+- `t |> k` sends the producer `t` into the consumer `k` (`cut k t` is the same, the other way round). The result is a `Command`, a term of `Not I`.
+- `cont` binds what a term of `Not a` is given, an `a`, with a pattern used in a command. Read as a consumer of `a` it accepts an input, which as logic refutes `a`. Read as a term of the negative type `Not a` it binds the consumer of an output, which is `callCC`.
+
+The types have a polarity: `Not a` is negative, everything else positive, and `Up a = Not (Not a)` is a computation that will produce an `a`. Binding an output of type `a` with `cont` gives an `Up a`, since the only way to use an output is to have a consumer for it. `ret` turns a value into the computation that produces it, and binding a computation in a `do` block runs it. Only a *-autonomous category, whose negation is an involution, collapses `Up a` back to `a`, with `classical`.
 
 ### Sessions
 
 This reading is also the one of Wadler's [*Propositions as Sessions*](https://homepages.inf.ed.ac.uk/wadler/papers/propositions-as-sessions/propositions-as-sessions-jfp-old.pdf), where a type describes a protocol, a process has a channel for each of its sessions, and connecting two processes on a channel is a cut. Its example is a shop. The buyer sends the name of a product and a credit card number, and gets a receipt back:
 
 ```haskell
-type Buy = F Name :** F Credit :** D (F Receipt)   -- Name ⊗ Credit ⊗ Receipt⊥
-type Sell = D Buy
+type Buy = F Name :** F Credit :** Not (F Receipt)   -- Name ⊗ Credit ⊗ Receipt⊥
+type Sell = Not Buy
 
 buyer r = put "tea" * put 1234 * r
-seller = closed $ accept \(name, credit, toBuyer) -> compute (name * credit) |> toBuyer
+seller = closed $ cont \(name, credit, toBuyer) -> compute (name * credit) |> toBuyer
 
-deal = toSMC @I @(F Receipt) \() -> emit \r -> buyer r |> seller
+deal = toSMC @I @(Up (F Receipt)) \() -> cont \r -> buyer r |> seller
 ```
 
-Receiving a message is taking a tensor apart, and replying is sending into a consumer that came with the order. The buyer passes on where its receipt should go, `r`, and the seller sends the receipt there. The session of the seller is the dual of the buyer's, so the two meet in one `|>`, and `emit` turns the receipt that ends up in `r` into the result. Run in Linear Haskell functions, `deal` gives `"tea, paid with 1234"`.
+Receiving a message is taking a tensor apart, and replying is sending into a consumer that came with the order. The buyer passes on where its receipt should go, `r`, and the seller sends the receipt there. The session of the seller is the dual of the buyer's, so the two meet in one `|>`, and `cont \r` makes the deal a computation that produces the receipt that ends up in `r`. Run in Linear Haskell functions with a continuation for the receipt, `deal` gives `"tea, paid with 1234"`.
 
-A process with two channels is a par: `a :## b` in a term's type and `Par a b` in the category, built with `emit` and a pair pattern, `emit \(ka, kb) -> …`. [Producers, consumers and sessions](Producers-consumers-and-sessions) shows it on a broker between the buyer and the seller, and goes through all of this more slowly, next to CP, the μμ̃-calculus and the category itself. The shop and the broker are in [test/Examples/Sessions.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/test/Examples/Sessions.hs), and the double negation maps, the symmetry of par and linear distributivity among the examples of `Proarrow.Tools.SMC`.
+A process with two channels is a par: `a :## b` in a term's type and `Par a b` in the category, built with `cont` and a pair pattern, `cont \(ka, kb) -> …`, and consumed by `ret (ka, kb)`, a pair of consumers as a consumer of the par. [Producers, consumers and sessions](Producers-consumers-and-sessions) shows it on a broker between the buyer and the seller, and goes through all of this more slowly, next to CP, the μμ̃-calculus and the category itself. The shop and the broker are in [test/Examples/Sessions.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/test/Examples/Sessions.hs), and the double negation maps, the symmetry of par and linear distributivity among the examples of `Proarrow.Tools.SMC`.
 
 ## Additives
 
@@ -206,3 +207,8 @@ bothWaysT = toSMC @(F a :** F b) \p -> with (\q -> q) (\(x, y) -> y * x) p
 `exl` and `exr` project out of a product, `inl` and `inr` inject into a coproduct, and the units `Top` and `Zero` have `absorb` and `absurd`.
 
 The examples are in [Proarrow/Tools/SMC.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/src/Proarrow/Tools/SMC.hs), and their tests in [test/Examples/LinearLogic.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/test/Examples/LinearLogic.hs).
+
+## Further reading
+
+- Jean-Philippe Bernardy and Arnaud Spiwack, [*Evaluating Linear Functions to Symmetric Monoidal Categories*](https://arxiv.org/abs/2103.06195), Haskell Symposium 2021: the paper SMC is based on, and its library [linear-smc](https://github.com/jyp/linear-smc).
+- [Producers, consumers and sessions](Producers-consumers-and-sessions): the inputs-and-outputs part of SMC next to CP, the μμ̃-calculus and the category itself, with call by push value at the end.

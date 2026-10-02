@@ -4,7 +4,7 @@ The object variables of a law are single wires, labelled *a* to *e*, and the arb
 
 The pictures are made by `Proarrow.Tools.Diagrams.Svg`, which lays each diagram out from how it is built: a tensor puts its sides next to each other, a composite stacks them with a band of wires in between, and a trace draws its loops. Some sections are drawn with options that show more of the structure; the code under each heading says which.
 
-[Category](#category) · [Monoidal](#monoidal) · [Symmetric monoidal](#symmetric-monoidal) · [Traced](#traced) · [*-autonomous](#-autonomous) · [Closed](#closed) · [Isomix](#isomix) · [Compact closed](#compact-closed) · [Monoids](#monoids) · [Comonoids](#comonoids) · [Copy and discard](#copy-and-discard) · [Frobenius](#frobenius) · [Monoidal profunctor](#monoidal-profunctor) · [Strong](#strong) · [Costrong](#costrong)
+[Category](#category) · [Monoidal](#monoidal) · [Symmetric monoidal](#symmetric-monoidal) · [Traced](#traced) · [Dialogue](#dialogue) · [*-autonomous](#-autonomous) · [Closed](#closed) · [Isomix](#isomix) · [Compact closed](#compact-closed) · [Monoids](#monoids) · [Comonoids](#comonoids) · [Copy and discard](#copy-and-discard) · [Frobenius](#frobenius) · [Monoidal profunctor](#monoidal-profunctor) · [Strong](#strong) · [Costrong](#costrong)
 
 ## Category
 
@@ -52,17 +52,26 @@ The trace of f over u feeds its u output back to its u input, drawn as a loop ro
 <tr><td align="center" valign="top"><b>vanishing (tensor)</b><br><img src="images/law-diagrams/traced-4.svg" alt="vanishing (tensor)" width="300"></td><td align="center" valign="top"><b>superposing</b><br><img src="images/law-diagrams/traced-5.svg" alt="superposing" width="284"></td><td align="center" valign="top"><b>yanking</b><br><img src="images/law-diagrams/traced-6.svg" alt="yanking" width="174"></td></tr>
 </table>
 
-## *-autonomous
+## Dialogue
 
 Duals and linear distribution. The dual of a wire is a wire of its own, labelled with ⁻¹ and drawn hollow. A wire is bent with a cup or a cap, drawn as one bend: the half that runs backwards is the dual wire, and the style switches at the apex. Double negation is only a relabelling here, so its inverse laws are straight wires; the definition law compares it with the one derived from linDist and the duality unit.
+
+`lawSvgs @DialogueStructures`
+
+<table>
+<tr><td align="center" valign="top"><b>dual identity</b><br><img src="images/law-diagrams/dialogue-1.svg" alt="dual identity" width="192"></td><td align="center" valign="top"><b>dual composition</b><br><img src="images/law-diagrams/dialogue-2.svg" alt="dual composition" width="300"></td><td align="center" valign="top"><b>linDist naturality</b><br><img src="images/law-diagrams/dialogue-3.svg" alt="linDist naturality" width="300"></td></tr>
+<tr><td align="center" valign="top"><b>linDist left inverse</b><br><img src="images/law-diagrams/dialogue-4.svg" alt="linDist left inverse" width="288"></td><td align="center" valign="top"><b>linDist right inverse</b><br><img src="images/law-diagrams/dialogue-5.svg" alt="linDist right inverse" width="256"></td><td align="center" valign="top"><b>doubleNegInv definition</b><br><img src="images/law-diagrams/dialogue-6.svg" alt="doubleNegInv definition" width="300"></td></tr>
+</table>
+
+## *-autonomous
+
+The dual is an involution: dualInv undoes dual on hom-sets, and doubleNeg undoes doubleNegInv. Double negation is only a relabelling here, so the inverse laws are straight wires.
 
 `lawSvgs @StarAutonomousStructures`
 
 <table>
-<tr><td align="center" valign="top"><b>dual identity</b><br><img src="images/law-diagrams/starautonomous-1.svg" alt="dual identity" width="192"></td><td align="center" valign="top"><b>dual composition</b><br><img src="images/law-diagrams/starautonomous-2.svg" alt="dual composition" width="300"></td><td align="center" valign="top"><b>linDist naturality</b><br><img src="images/law-diagrams/starautonomous-3.svg" alt="linDist naturality" width="300"></td></tr>
-<tr><td align="center" valign="top"><b>dual left inverse</b><br><img src="images/law-diagrams/starautonomous-4.svg" alt="dual left inverse" width="256"></td><td align="center" valign="top"><b>dual right inverse</b><br><img src="images/law-diagrams/starautonomous-5.svg" alt="dual right inverse" width="256"></td><td align="center" valign="top"><b>linDist left inverse</b><br><img src="images/law-diagrams/starautonomous-6.svg" alt="linDist left inverse" width="288"></td></tr>
-<tr><td align="center" valign="top"><b>linDist right inverse</b><br><img src="images/law-diagrams/starautonomous-7.svg" alt="linDist right inverse" width="256"></td><td align="center" valign="top"><b>doubleNegInv definition</b><br><img src="images/law-diagrams/starautonomous-8.svg" alt="doubleNegInv definition" width="300"></td><td align="center" valign="top"><b>doubleNeg left inverse</b><br><img src="images/law-diagrams/starautonomous-9.svg" alt="doubleNeg left inverse" width="128"></td></tr>
-<tr><td align="center" valign="top"><b>doubleNeg right inverse</b><br><img src="images/law-diagrams/starautonomous-10.svg" alt="doubleNeg right inverse" width="128"></td></tr>
+<tr><td align="center" valign="top"><b>dual left inverse</b><br><img src="images/law-diagrams/starautonomous-1.svg" alt="dual left inverse" width="256"></td><td align="center" valign="top"><b>dual right inverse</b><br><img src="images/law-diagrams/starautonomous-2.svg" alt="dual right inverse" width="256"></td><td align="center" valign="top"><b>doubleNeg left inverse</b><br><img src="images/law-diagrams/starautonomous-3.svg" alt="doubleNeg left inverse" width="128"></td></tr>
+<tr><td align="center" valign="top"><b>doubleNeg right inverse</b><br><img src="images/law-diagrams/starautonomous-4.svg" alt="doubleNeg right inverse" width="128"></td></tr>
 </table>
 
 ## Closed
@@ -78,7 +87,7 @@ Currying and apply. The exponential is the *-autonomous one, the dual of a ⊗ b
 
 ## Isomix
 
-The unit of par is isomorphic to the unit: dualUnit and its inverse are drawn as a relabelling of the unit wire, so both inverse laws are empty diagrams. The duality counit joins a dual and its wire into the unit, drawn as one bend; its definition law compares it with the one derived from the *-autonomous structure, which goes into the unit of par first.
+The unit of par is isomorphic to the unit: dualUnit and its inverse are drawn as a relabelling of the unit wire, so both inverse laws are empty diagrams. The duality counit joins a dual and its wire into the unit, drawn as one bend; its definition law compares it with the one derived from the dialogue structure, which goes into the unit of par first.
 
 `lawSvgs @IsoMixStructures`
 
