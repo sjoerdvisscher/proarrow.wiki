@@ -1,4 +1,4 @@
-`Proarrow.Tools.SMC` builds morphisms of any symmetric monoidal category from ordinary Haskell functions on terms. Every variable must be used exactly once, and the types check this: the functions on terms are linear, and a term records which variables it uses, so using one twice, or not at all, doesn't compile. A variable is then just a wire, and nothing is copied or thrown away unless the term says so. The design follows Jean-Philippe Bernardy and Arnaud Spiwack, [*Evaluating Linear Functions to Symmetric Monoidal Categories*](https://arxiv.org/abs/2103.06195) (Haskell Symposium 2021): their ports are SMC's terms, `encode` is `lift`, `decode` is `toSMC`, and their `!:` is `**`. SMC differs in keeping the context of a term in its type, so that merging two terms only reorders wires, where their implementation computes in the cartesian structure and shows afterwards that the result is monoidal.
+`Proarrow.Tools.SMC` builds morphisms of any symmetric monoidal category from ordinary Haskell functions on terms. Every variable must be used exactly once, and the types check this: the functions on terms are linear, and a term records which variables it uses, so using one twice, or not at all, doesn't compile. A variable is then just a wire, and nothing is copied or thrown away unless the term says so. The design follows Jean-Philippe Bernardy and Arnaud Spiwack, [*Evaluating Linear Functions to Symmetric Monoidal Categories*](https://arxiv.org/abs/2103.06195) (Haskell Symposium 2021): their ports are SMC's terms, `encode` is `lift`, `decode` is `toSMC`, and their `!:` is `**`. SMC differs in what the context in a term's type is: theirs is the whole context, the same for every port, so a term's type mentions variables it does not use and splitting is a projection in a cartesian structure that is shown afterwards to be used only monoidally; SMC's is exactly the variables the term uses, so merging two terms only reorders wires.
 
 The same terms get more features as the category gets more structure. This page starts with the Toffoli gate, in a symmetric monoidal category, and composition in the Int construction, where recursive `do` gives terms for traced monoidal categories. Then it goes through the rest of linear logic: functions in closed categories, copying where the category allows it, duals in compact closed categories, inputs and outputs in dialogue categories, with sessions as an example, and the additives.
 
@@ -28,17 +28,17 @@ toffoliWith gates = toSMC @(F q :** F q :** F q) \(a0, b0, x0) -> SMC.do
   (b2, x4) <- cnot b1 (t' x3)
   (b3, a3) <- cnot b2 (t a2)
   (b4, a4) <- cnot (t b3) (t' a3)
-  a4 * b4 * h (t x4)
+  a4 ** b4 ** h (t x4)
   where
     h, t, t' :: Term d g (F q) %1 -> Term d g (F q)
     h = lift (hadamardG gates)
     t = lift (tG gates)
     t' = lift (tInvG gates)
     cnot :: (Merge g1 g2) => Term d g1 (F q) %1 -> Term d g2 (F q) %1 -> Term d (Union g1 g2) (F q :** F q)
-    cnot c x = lift (cnotG gates) (c * x)
+    cnot c x = lift (cnotG gates) (c ** x)
 ```
 
-`lift` turns a morphism of the category into a function on terms, so the gates become functions `h`, `t`, `t'` and `cnot`; `*` puts two terms side by side, and `toSMC` turns the whole function into a morphism from three qubits to three qubits. The `do` block is `Proarrow.Tools.SMC`'s own, used with `QualifiedDo` (`import Proarrow.Tools.SMC qualified as SMC`): each bind takes a pair apart with a pattern, which can be nested, and binds the halves as new variables. A controlled-not returns its two qubits as a pair, so each bind gives them new names: `a0`, `a1`, … are the first qubit at successive steps, and `b0`, `b1`, … and `x0`, `x1`, … the other two.
+`lift` turns a morphism of the category into a function on terms, so the gates become functions `h`, `t`, `t'` and `cnot`; `**` puts two terms side by side, and `toSMC` turns the whole function into a morphism from three qubits to three qubits. The `do` block is `Proarrow.Tools.SMC`'s own, used with `QualifiedDo` (`import Proarrow.Tools.SMC qualified as SMC`): each bind takes a pair apart with a pattern, which can be nested, and binds the halves as new variables. A controlled-not returns its two qubits as a pair, so each bind gives them new names: `a0`, `a1`, … are the first qubit at successive steps, and `b0`, `b1`, … and `x0`, `x1`, … the other two.
 
 ### One term, three categories
 
@@ -83,8 +83,8 @@ Int @bp @bm @cp @cm f . Int @ap @am g =
     let g' = lift @(F ap :** F bm) @(F am :** F bp) g
         f' = lift @(F bp :** F cm) @(F bm :** F cp) f
     (ap, cm) <- x
-    rec ((am, bp), (bm, cp)) <- g' (ap * bm) * f' (bp * cm)
-    am * cp
+    rec ((am, bp), (bm, cp)) <- g' (ap ** bm) ** f' (bp ** cm)
+    am ** cp
 ```
 
 `g` and `f` run side by side. `g` needs `bm`, which only `f` produces, and `f` needs `bp`, which only `g` produces. Both are used in the `rec` statement before its pattern binds them, so both are fed back, and `am` and `cp` go on to the result.
@@ -129,7 +129,7 @@ l ** r = toSMC @(F x1 :** F y1) @(F m :-> F x2 :** F y2) \xy -> SMC.do
   (x, y) <- xy
   lam \i -> SMC.do
     (i1, i2) <- dup i
-    l' x ! i1 * r' y ! i2
+    l' x ! i1 ** r' y ! i2
 ```
 
 ## Duals: compact closed categories
@@ -154,7 +154,7 @@ The same two operations give a trace in any compact closed category, without a t
 loopCC :: (a ** u ~> b ** u) -> a ~> b
 loopCC h = toSMC @(F a) \a -> SMC.do
   (u, u') <- produce
-  (b, v) <- lift @(F a :** F u) @(F b :** F u) h (a * u)
+  (b, v) <- lift @(F a :** F u) @(F b :** F u) h (a ** u)
   () <- annihilate u' v
   b
 ```
@@ -165,7 +165,7 @@ A dialogue category has duals too, a negation `Not`, but no way to create a pair
 
 - A `Term` of `a` produces an `a`, and a `Consumer` of `a`, a term of `Not a`, consumes one.
 - `t |> k` sends the producer `t` into the consumer `k` (`cut k t` is the same, the other way round). The result is a `Command`, a term of `Not I`.
-- `cont` binds what a term of `Not a` is given, an `a`, with a pattern used in a command. Read as a consumer of `a` it accepts an input, which as logic refutes `a`. Read as a term of the negative type `Not a` it binds the consumer of an output, which is `callCC`.
+- `cont \x -> c` is a term of `Not a`: it receives an `a` through the pattern `x` and runs the command `c` with it. What that `a` is depends on how the result is used. As a consumer of `a`, the `a` is an input and `cont` is the μ̃ of System L; the seller below receives an order this way. As a term of the negative type `Not a` in its own right, the `a` is the consumer of an output and `cont` is μ, Haskell's `callCC`: a computation `Up b` receives the consumer of its result, `cont \k -> … |> k`, a par `b :## c` receives a consumer for each side, `cont \(kb, kc) -> …`, and a command, `Not I`, receives nothing, `cont \() -> …`.
 
 The types have a polarity: `Not a` is negative, everything else positive, and `Up a = Not (Not a)` is a computation that will produce an `a`. Binding an output of type `a` with `cont` gives an `Up a`, since the only way to use an output is to have a consumer for it. `ret` turns a value into the computation that produces it, and binding a computation in a `do` block runs it. Only a *-autonomous category, whose negation is an involution, collapses `Up a` back to `a`, with `classical`.
 
@@ -177,8 +177,8 @@ This reading is also the one of Wadler's [*Propositions as Sessions*](https://ho
 type Buy = F Name :** F Credit :** Not (F Receipt)   -- Name ⊗ Credit ⊗ Receipt⊥
 type Sell = Not Buy
 
-buyer r = put "tea" * put 1234 * r
-seller = closed $ cont \(name, credit, toBuyer) -> compute (name * credit) |> toBuyer
+buyer r = put "tea" ** put 1234 ** r
+seller = closed $ cont \(name, credit, toBuyer) -> compute (name ** credit) |> toBuyer
 
 deal = toSMC @I @(Up (F Receipt)) \() -> cont \r -> buyer r |> seller
 ```
@@ -194,14 +194,14 @@ The additives are the product, whose two alternatives share their inputs and onl
 ```haskell
 distT :: a ** (b || c) ~> (a ** b) || (a ** c)
 distT = toSMC @(F a :** (F b :|| F c)) \(a, bc) ->
-  caseOf a bc (\(a', b) -> inl (a' * b)) (\(a', c) -> inr (a' * c))
+  caseOf a bc (\(a', b) -> inl (a' ** b)) (\(a', c) -> inr (a' ** c))
 ```
 
 With `with`, each alternative takes the same pair apart in its own way. Here one keeps the pair and the other swaps it:
 
 ```haskell
 bothWaysT :: a ** b ~> (a ** b) && (b ** a)
-bothWaysT = toSMC @(F a :** F b) \p -> with (\q -> q) (\(x, y) -> y * x) p
+bothWaysT = toSMC @(F a :** F b) \p -> with (\q -> q) (\(x, y) -> y ** x) p
 ```
 
 `exl` and `exr` project out of a product, `inl` and `inr` inject into a coproduct, and the units `Top` and `Zero` have `absorb` and `absurd`.

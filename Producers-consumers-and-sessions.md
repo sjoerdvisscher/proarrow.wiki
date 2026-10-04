@@ -18,7 +18,7 @@ The μμ̃ notation below is the classical, linear one with pairs. It is two-sid
 | connect the two | counit A<sup>\*</sup> ⊗ A → ⊥ | `νx.(P \| Q)` | `⟨t \| e⟩` | `t \|> k` |
 | name an input, giving a consumer | transpose (`linDist`) | a channel | `μ̃x.c` | `cont \x -> c` |
 | name an output, giving a computation | transpose, into A<sup>\*\*</sup> | a channel | `μα.c` | `cont \k -> c`, of type `Up a` |
-| make a pair | f ⊗ g | `x[y].(P \| Q)` | `(t, u)` | `t * u` |
+| make a pair | f ⊗ g | `x[y].(P \| Q)` | `(t, u)` | `t ** u` |
 | take a pair apart | the structure maps | `x(y).P` | `μ̃(x, y).c` | the pattern `(x, y)` |
 | name two outputs at once | transpose | `x(y).P` | `μ(α, β).c` | `cont \(ka, kb) -> c` |
 | two consumers as one consumer of the par | `doubleNegInv` on A<sup>\*</sup> ⊗ B<sup>\*</sup> | `x[y].(P \| Q)` | the pair `(e, e')` | `ret (ka, kb)` |
@@ -51,7 +51,7 @@ x(u).y[v].(x ↔ v | u ↔ y)        ⊢ x : A⊥ ⅋ B⊥, y : B ⊗ A
 **SMC.** The input pattern is the `μ̃(a, b)`, and the result of the body goes to the output that μμ̃ calls `α`:
 
 ```haskell
-swapT = toSMC @(F a :** F b) \(a, b) -> b * a
+swapT = toSMC @(F a :** F b) \(a, b) -> b ** a
 ```
 
 An SMC function is a μμ̃ command with one input variable and one output covariable left implicit. That makes it look like an ordinary functional program, and the classical part only shows when a consumer is named explicitly.
@@ -89,8 +89,8 @@ deal   = μρ.⟨buy(ρ) | sell⟩                      : Receipt
 type Buy = F Name :** F Credit :** Not (F Receipt)
 type Sell = Not Buy
 
-buyer r = put "tea" * put 1234 * r
-seller = closed $ cont \(name, credit, toBuyer) -> compute (name * credit) |> toBuyer
+buyer r = put "tea" ** put 1234 ** r
+seller = closed $ cont \(name, credit, toBuyer) -> compute (name ** credit) |> toBuyer
 deal = toSMC @I @(Up (F Receipt)) \() -> cont \r -> buyer r |> seller
 ```
 
@@ -148,13 +148,13 @@ broker = μ(ξ, η).⟨ξ | μ̃(n, (c, κ)).⟨(n, (c, μ̃r.⟨annotate(r) | �
 ```haskell
 broker = closed $ cont \(fromBuyer, toSeller) -> SMC.do
   (name, credit, toBuyer) <- fromBuyer
-  name * credit * cont (\receipt -> annotate receipt |> toBuyer) |> toSeller
+  name ** credit ** cont (\receipt -> annotate receipt |> toBuyer) |> toSeller
 ```
 
 The whole system connects the broker to both. In μμ̃ it is `μρ.⟨broker | (buy(ρ), sell)⟩`: the par is consumed by a pair, the buyer's order on one side and the seller on the other. In SMC the buyer's order becomes a consumer of `Sell` with `ret`, double negation introduction, and the rest reads the same:
 
 ```haskell
-brokeredDeal = toSMC @I @(Up (F Receipt)) \() -> cont \r -> ret (buyer r) * seller |> broker
+brokeredDeal = toSMC @I @(Up (F Receipt)) \() -> cont \r -> ret (buyer r) ** seller |> broker
 ```
 
 ## Call by push value
