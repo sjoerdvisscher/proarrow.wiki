@@ -123,6 +123,9 @@ class (Profunctor p, Profunctor q) => SetterFl p q where
 class (SetterFl p q, FoldFl p q) => TravFl p q where
   travP :: (StrongDistributiveProfunctor r, Strong ProdAction r) => p s a -> q b t -> r a b -> r s t
 
+class (TravFl p q) => MonTravFl (p :: k +-> k) (q :: k +-> k) where
+  monTravP :: (StrongDistributiveProfunctor r) => p s a -> q b t -> r a b -> r s t
+
 class (AffineTravFl p q, GetterFl p q, GlassFl p q) => LensFl p q where
   putP :: HasBinaryProducts k => p s a -> q b t -> (s && b) ~> t
 
