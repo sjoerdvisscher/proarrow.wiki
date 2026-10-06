@@ -1,4 +1,4 @@
-`Proarrow.Tools.SMC` builds morphisms of any symmetric monoidal category from ordinary Haskell functions on terms. Every variable must be used exactly once, and the types check this: the functions on terms are linear, and a term records which variables it uses, so using one twice, or not at all, doesn't compile. A variable is then just a wire, and nothing is copied or thrown away unless the term says so. The design follows Jean-Philippe Bernardy and Arnaud Spiwack, [*Evaluating Linear Functions to Symmetric Monoidal Categories*](https://arxiv.org/abs/2103.06195) (Haskell Symposium 2021): their ports are SMC's terms, `encode` is `lift`, `decode` is `toSMC`, and their `!:` is `**`. SMC differs in what the context in a term's type is: theirs is the whole context, the same for every port, so a term's type mentions variables it does not use and splitting is a projection in a cartesian structure that is shown afterwards to be used only monoidally; SMC's is exactly the variables the term uses, so merging two terms only reorders wires.
+`Proarrow.Tools.SMC` builds morphisms of any symmetric monoidal category from ordinary Haskell functions on terms. A term records in its type which variables it uses, so the types see how often each variable is used. A variable used exactly once is just a wire. Using one twice copies it and leaving one unused discards it, and the types ask for a comonoid on the variable's type exactly where that happens, so nothing is copied or thrown away unless the term says so and the category allows it. The design follows Jean-Philippe Bernardy and Arnaud Spiwack, [*Evaluating Linear Functions to Symmetric Monoidal Categories*](https://arxiv.org/abs/2103.06195) (Haskell Symposium 2021): their ports are SMC's terms, `encode` is `lift`, `decode` is `toSMC`, and their `!:` is `**`. SMC differs in what the context in a term's type is: theirs is the whole context, the same for every port, so a term's type mentions variables it does not use and splitting is a projection in a cartesian structure that is shown afterwards to be used only monoidally; SMC's is exactly the variables the term uses, so merging two terms only reorders wires.
 
 The same terms get more features as the category gets more structure. This page starts with the Toffoli gate, in a symmetric monoidal category, and composition in the Int construction, where recursive `do` gives terms for traced monoidal categories. Then it goes through the rest of linear logic: functions in closed categories, copying where the category allows it, duals in compact closed categories, inputs and outputs in dialogue categories, with sessions as an example, and the additives.
 
@@ -30,11 +30,11 @@ toffoliWith gates = toSMC @(F q :** F q :** F q) \(a0, b0, x0) -> SMC.do
   (b4, a4) <- cnot (t b3) (t' a3)
   a4 ** b4 ** h (t x4)
   where
-    h, t, t' :: Term d g (F q) %1 -> Term d g (F q)
+    h, t, t' :: Term d g (F q) -> Term d g (F q)
     h = lift (hadamardG gates)
     t = lift (tG gates)
     t' = lift (tInvG gates)
-    cnot :: (Merge g1 g2) => Term d g1 (F q) %1 -> Term d g2 (F q) %1 -> Term d (Union g1 g2) (F q :** F q)
+    cnot :: (Merge g1 g2) => Term d g1 (F q) -> Term d g2 (F q) -> Term d (Union g1 g2) (F q :** F q)
     cnot c x = lift (cnotG gates) (c ** x)
 ```
 
@@ -105,7 +105,7 @@ The composition is in [Proarrow/Category/Instance/IntConstruction.hs](https://gi
 
 ## Closed categories: `lam` and `!`
 
-In a closed category terms can be functions. `lam` binds a variable, which the body must use exactly once, and `!` applies a function term to an argument term. Swapping the arguments of a curried function takes a dozen lines of `curry`, `apply` and associators when written by hand, and one line as a term:
+In a closed category terms can be functions. `lam` binds a variable, and `!` applies a function term to an argument term. Swapping the arguments of a curried function takes a dozen lines of `curry`, `apply` and associators when written by hand, and one line as a term:
 
 ```haskell
 flipExp :: (x ~~> (m ~~> a)) ~> (m ~~> (x ~~> a))
@@ -116,21 +116,32 @@ The objects the exponentials need are found from the type annotations, so there 
 
 ## Copying and discarding
 
-A variable can't be used twice, but a value whose type is a comonoid can be copied and discarded explicitly: `(x1, x2) <- dup x` gives two copies, and `() <- drop x` uses `x` up. The pattern `()` takes apart a term of the unit type. The reader monad (the exponential by a comonoid `m`) copies its environment `i` to both sides:
+A variable used twice is copied, which needs its type to be a cocommutative comonoid, and a variable that is never used is discarded, which needs a comonoid. The reader monad (the exponential by a comonoid `m`) copies its environment `i` to both sides:
 
 ```haskell
 -- ignore the environment
-one = toSMC @I @(F m :-> I) \u -> lam \i -> SMC.do () <- drop i; u
+one = toSMC @I @(F m :-> I) \u -> lam (const u)
 
 -- give a copy of the environment to each side
 l ** r = toSMC @(F x1 :** F y1) @(F m :-> F x2 :** F y2) \xy -> SMC.do
   let l' = lift @(F x1) @(F m :-> F x2) l
       r' = lift @(F y1) @(F m :-> F y2) r
   (x, y) <- xy
-  lam \i -> SMC.do
-    (i1, i2) <- dup i
-    l' x ! i1 ** r' y ! i2
+  lam \i -> l' x ! i ** r' y ! i
 ```
+
+Copying a variable copies the value it stands for, which is not the same as running the term that made it twice: in relations, say, copying after a relation `h` differs from running `h` on two copies of its input. A `do` bind computes its right hand side once and binds the result to a variable, so `y <- lift h x` followed by `y ** y` copies the value, while a Haskell function that uses its argument twice, given `lift h x`, runs `h` twice.
+
+## Index notation
+
+When every index type is a special commutative Frobenius algebra, as in a hypergraph category, terms can be written in index notation, as with Einstein summation. Using an index twice copies it, so both uses see the same value. `sumOver` binds an index that is summed over, `delta` says two wires carry the same value, and `*^` multiplies a term by a scalar, a term of type `I`. A summed index that the term also returns is an output index, so matrix multiplication is:
+
+```haskell
+matMulT f g = toSMC @(F a) @(F c) \i -> sumOver \k -> sumOver \j ->
+  delta (lift f i) j *^ delta (lift g j) k *^ k
+```
+
+In matrices this is the product, in relations the sum is "there is" and the product is composition of relations, and in the diagram categories it draws the tensor network. The tests are in [test/Props/SMC.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/test/Props/SMC.hs).
 
 ## Duals: compact closed categories
 
@@ -177,8 +188,10 @@ This reading is also the one of Wadler's [*Propositions as Sessions*](https://ho
 type Buy = F Name :** F Credit :** Not (F Receipt)   -- Name ⊗ Credit ⊗ Receipt⊥
 type Sell = Not Buy
 
+piece p = lift @I p unit   -- a separately compiled process with no inputs
+
 buyer r = put "tea" ** put 1234 ** r
-seller = closed $ cont \(name, credit, toBuyer) -> compute (name ** credit) |> toBuyer
+seller = piece $ toSMC \() -> cont \(name, credit, toBuyer) -> compute (name ** credit) |> toBuyer
 
 deal = toSMC @I @(Up (F Receipt)) \() -> cont \r -> buyer r |> seller
 ```
@@ -189,19 +202,19 @@ A process with two channels is a par: `a :## b` in a term's type and `Par a b` i
 
 ## Additives
 
-The additives are the product, whose two alternatives share their inputs and only one of which will be used, and the coproduct, taken apart by case analysis. Alternatives that share variables can't be written as parts of one linear function, so they are functions of their own, and what they share is passed in as one term. `with f g s` pairs two functions of `s`, and `caseOf e x f g` takes the coproduct `x` apart, giving the shared term `e` to whichever branch runs, paired with the contents of its alternative. Like the argument of `toSMC`, each of these functions can take its input apart with a pattern. Distributivity itself is a case analysis where the shared term goes to both branches:
+The additives are the product, whose two alternatives share their inputs and only one of which will be used, and the coproduct, taken apart by case analysis. A variable that several alternatives use is shared, not copied, and one that an alternative does not use is discarded there. `with s t` pairs two terms, and `caseOf x f g` takes the coproduct `x` apart, with a function for each branch that receives the contents of its alternative through a pattern. Distributivity itself is a case analysis where both branches use `a`:
 
 ```haskell
 distT :: a ** (b || c) ~> (a ** b) || (a ** c)
 distT = toSMC @(F a :** (F b :|| F c)) \(a, bc) ->
-  caseOf a bc (\(a', b) -> inl (a' ** b)) (\(a', c) -> inr (a' ** c))
+  caseOf bc (\b -> inl (a ** b)) (\c -> inr (a ** c))
 ```
 
-With `with`, each alternative takes the same pair apart in its own way. Here one keeps the pair and the other swaps it:
+With `with`, one alternative keeps the pair and the other takes it apart and swaps it:
 
 ```haskell
 bothWaysT :: a ** b ~> (a ** b) && (b ** a)
-bothWaysT = toSMC @(F a :** F b) \p -> with (\q -> q) (\(x, y) -> y ** x) p
+bothWaysT = toSMC @(F a :** F b) \p -> with p (split p \x y -> y ** x)
 ```
 
 `exl` and `exr` project out of a product, `inl` and `inr` inject into a coproduct, and the units `Top` and `Zero` have `absorb` and `absurd`.

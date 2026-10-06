@@ -90,11 +90,11 @@ type Buy = F Name :** F Credit :** Not (F Receipt)
 type Sell = Not Buy
 
 buyer r = put "tea" ** put 1234 ** r
-seller = closed $ cont \(name, credit, toBuyer) -> compute (name ** credit) |> toBuyer
+seller = piece $ toSMC \() -> cont \(name, credit, toBuyer) -> compute (name ** credit) |> toBuyer
 deal = toSMC @I @(Up (F Receipt)) \() -> cont \r -> buyer r |> seller
 ```
 
-`cont \r -> …` is `μρ`, `cont \(name, credit, toBuyer) -> …` is `μ̃(n, (c, κ))`, and `|>` is the angle brackets. The only extra is `closed`, which makes the seller a reusable piece with no inputs. One thing is more honest than in μμ̃: the deal has type `Up (F Receipt)`, a computation that produces the receipt once it is told where the receipt should go, not a receipt. The tests run it by handing it a continuation.
+`cont \r -> …` is `μρ`, `cont \(name, credit, toBuyer) -> …` is `μ̃(n, (c, κ))`, and `|>` is the angle brackets. The only extra is compiling the seller on its own, as a piece with no inputs that `piece` lifts into any other term. One thing is more honest than in μμ̃: the deal has type `Up (F Receipt)`, a computation that produces the receipt once it is told where the receipt should go, not a receipt. The tests run it by handing it a continuation.
 
 **Category.** The same deal written with the structure of the category, as a morphism of linear Haskell functions:
 
@@ -146,7 +146,7 @@ broker = μ(ξ, η).⟨ξ | μ̃(n, (c, κ)).⟨(n, (c, μ̃r.⟨annotate(r) | �
 **SMC.** `μ(ξ, η)` is `cont` with a pair pattern, the output side's mirror of `cont \(name, credit, toBuyer)`: a pattern for an output takes apart a par, as one for an input takes apart a tensor. SMC keeps a consumer of `Sell` apart from a producer of `Buy`, so the step that the convention hides is visible: `fromBuyer` has type `Not Sell`, which is `Up Buy`, a computation that produces the order, and binding it in the `do` block runs it.
 
 ```haskell
-broker = closed $ cont \(fromBuyer, toSeller) -> SMC.do
+broker = piece $ toSMC @I @(Not Buy :## Buy) \() -> cont \(fromBuyer, toSeller) -> SMC.do
   (name, credit, toBuyer) <- fromBuyer
   name ** credit ** cont (\receipt -> annotate receipt |> toBuyer) |> toSeller
 ```
@@ -154,7 +154,7 @@ broker = closed $ cont \(fromBuyer, toSeller) -> SMC.do
 The whole system connects the broker to both. In μμ̃ it is `μρ.⟨broker | (buy(ρ), sell)⟩`: the par is consumed by a pair, the buyer's order on one side and the seller on the other. In SMC the buyer's order becomes a consumer of `Sell` with `ret`, double negation introduction, and the rest reads the same:
 
 ```haskell
-brokeredDeal = toSMC @I @(Up (F Receipt)) \() -> cont \r -> ret (buyer r) ** seller |> broker
+brokeredDeal = toSMC \() -> cont \r -> ret (buyer r) ** seller |> broker
 ```
 
 ## Call by push value
@@ -176,7 +176,7 @@ The two dictionaries meet in the targets. Over the Kleisli category of the conti
 
 ## What SMC adds
 
-- **Checked linearity.** Every variable, input or output, is used exactly once, and GHC checks it. In the category this is automatic, in CP and μμ̃ it is part of the type system on paper.
+- **Checked resources.** A variable, input or output, used more than once or not at all needs a comonoid on its type, and GHC checks it. In the category this is automatic, in CP and μμ̃ it is part of the type system on paper.
 - **Messages are values.** Session types need no units to end a protocol, and a pattern takes a whole message apart at once: `\(name, credit, toBuyer) ->` instead of one receive per component.
 - **Any dialogue category.** The same terms run in linear Haskell functions, relations, the continuation monad's Kleisli category, or pure functions with an answer object of effects, and draw as string diagrams. The category column above is what they turn into.
 - **No definitional `A⊥⊥ = A`.** `Up a` is its own type, a computation, and binding it is where it runs. `classical` collapses it to `a` when the category is *-autonomous.
