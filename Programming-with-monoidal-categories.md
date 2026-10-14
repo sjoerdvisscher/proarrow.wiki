@@ -1,6 +1,10 @@
-`Proarrow.Tools.SMC` builds morphisms of any symmetric monoidal category from ordinary Haskell functions on terms. A term records in its type which variables it uses, so the types see how often each variable is used. A variable used exactly once is just a wire. Using one twice copies it and leaving one unused discards it, and the types ask for a comonoid on the variable's type exactly where that happens, so nothing is copied or thrown away unless the term says so and the category allows it. The design follows Jean-Philippe Bernardy and Arnaud Spiwack, [*Evaluating Linear Functions to Symmetric Monoidal Categories*](https://arxiv.org/abs/2103.06195) (Haskell Symposium 2021): their ports are SMC's terms, `encode` is `lift`, `decode` is `toSMC`, and their `!:` is `**`. SMC differs in what the context in a term's type is: theirs is the whole context, the same for every port, so a term's type mentions variables it does not use and splitting is a projection in a cartesian structure that is shown afterwards to be used only monoidally; SMC's is exactly the variables the term uses, so merging two terms only reorders wires.
+`Proarrow.Tools.SMC` lets you program with named wires in any symmetric monoidal category. Ordinary Haskell functions, tuple patterns and `do` blocks describe how existing morphisms connect. The notation mirrors Haskell's arrow notation, but works beyond the `Arrow` interface: the wires can be qubits, audio signals, matrix indices or objects of another category.
 
-The same terms get more features as the category gets more structure. This page starts with the Toffoli gate, in a symmetric monoidal category, and composition in the Int construction, where recursive `do` gives terms for traced monoidal categories. Then it goes through the rest of linear logic: functions in closed categories, copying where the category allows it, duals in compact closed categories, inputs and outputs in dialogue categories, with sessions as an example, and the additives.
+A term records in its type which variables it uses. Using a variable once is a wire; using it twice copies it, and leaving it unused discards it. The types ask for copying and discarding on that object's type where they are needed. Variables can be reused or left unused when the category permits it, without requiring every object to support those operations.
+
+The same program can be interpreted in different categories. This page starts with a Toffoli circuit run as matrices, ZX diagrams and string diagrams, then uses feedback to make an audible echo with Yampa and to compose morphisms in the Int construction. Further structure adds functions in closed categories, duals in compact closed categories, inputs and outputs in dialogue categories, sessions, and the additives.
+
+The design follows Jean-Philippe Bernardy and Arnaud Spiwack, [*Evaluating Linear Functions to Symmetric Monoidal Categories*](https://arxiv.org/abs/2103.06195) (Haskell Symposium 2021): their ports are SMC's terms, `encode` is `lift`, `decode` is `toSMC`, and their `!:` is `**`. SMC records only the variables a term uses, rather than the whole surrounding context, so combining terms connects those wires, with copying where a variable is shared.
 
 ## The Toffoli gate
 
@@ -21,24 +25,20 @@ data Gates q = Gates
   }
 
 toffoliWith :: forall {k} (q :: k). (SymMonoidal k, Ob q) => Gates q -> q ** q ** q ~> q ** q ** q
-toffoliWith gates = toSMC @(F q :** F q :** F q) \(a0, b0, x0) -> SMC.do
-  (a1, x1) <- cnot a0 (h x0)
-  (b1, x2) <- cnot b0 (t' x1)
-  (a2, x3) <- cnot a1 (t x2)
-  (b2, x4) <- cnot b1 (t' x3)
-  (b3, a3) <- cnot b2 (t a2)
-  (b4, a4) <- cnot (t b3) (t' a3)
-  a4 ** b4 ** h (t x4)
+toffoliWith (Gates h t t' controlledNot) = toSMC @(F q :** F q :** F q) @(F q :** F q :** F q) \(a0, b0, x0) -> SMC.do
+  (a1, x1) <- cnot a0 (h -< x0)
+  (b1, x2) <- cnot b0 (t' -< x1)
+  (a2, x3) <- cnot a1 (t -< x2)
+  (b2, x4) <- cnot b1 (t' -< x3)
+  (b3, a3) <- cnot b2 (t -< a2)
+  (b4, a4) <- cnot (t -< b3) (t' -< a3)
+  a4 ** b4 ** (h -< t -< x4)
   where
-    h, t, t' :: Term d g (F q) -> Term d g (F q)
-    h = lift (hadamardG gates)
-    t = lift (tG gates)
-    t' = lift (tInvG gates)
-    cnot :: (Merge g1 g2) => Term d g1 (F q) -> Term d g2 (F q) -> Term d (Union g1 g2) (F q :** F q)
-    cnot c x = lift (cnotG gates) (c ** x)
+    cnot :: (Merge g1 g2) => Term d g1 (F q) -> Term d g2 (F q) -> Term d (Union g1 g2) (F (q ** q))
+    cnot c x = controlledNot -< (c, x)
 ```
 
-`lift` turns a morphism of the category into a function on terms, so the gates become functions `h`, `t`, `t'` and `cnot`; `**` puts two terms side by side, and `toSMC` turns the whole function into a morphism from three qubits to three qubits. The `do` block is `Proarrow.Tools.SMC`'s own, used with `QualifiedDo` (`import Proarrow.Tools.SMC qualified as SMC`): each bind takes a pair apart with a pattern, which can be nested, and binds the halves as new variables. A controlled-not returns its two qubits as a pair, so each bind gives them new names: `a0`, `a1`, … are the first qubit at successive steps, and `b0`, `b1`, … and `x0`, `x1`, … the other two.
+`-<` applies a morphism to a term or tuple of terms, mirroring Haskell's arrow notation: `h -< x0` applies the Hadamard gate, and `controlledNot -< (c, x)` applies a controlled-not to two qubits. `**` puts two terms side by side, and `toSMC` turns the whole function into a morphism from three qubits to three qubits. The `do` block is `Proarrow.Tools.SMC`'s own, used with `QualifiedDo` (`import Proarrow.Tools.SMC qualified as SMC`): each bind takes a pair apart with a pattern, which can be nested, and binds the halves as new variables. A controlled-not returns its two qubits as a pair, so each bind gives them new names: `a0`, `a1`, … are the first qubit at successive steps, and `b0`, `b1`, … and `x0`, `x1`, … the other two.
 
 ### One term, three categories
 
@@ -66,6 +66,54 @@ The controlled-not copies the control with a point (`comult`) and joins the copy
 The diagram is the term, drawn as the term builds it. Between two gates the wires are ordered by when their variables were introduced, oldest on the left. The two qubits coming out of a controlled-not are new variables, so they continue on the right, and the qubit the gate did not touch moves left to make room. The few crossings in the picture are those moves: each is a swap the term performs.
 
 The complete example is [test/Examples/Toffoli.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/test/Examples/Toffoli.hs).
+
+## Signal processing with Yampa
+
+<img align="right" src="images/smc/feedback-echo.svg" alt="The audio echo: a mixer whose output is fed back through a delay" width="190">
+
+Arrow notation is often used for functional reactive programming: variables name signals, and a recursive binding connects an output back to an input. SMC can describe the same signal networks. A feedback echo needs just a mixer and a delay:
+
+```haskell
+echoWith mix delay = proc @(F a) @(F a) \input -> SMC.do
+  rec output <- mix -< (input, delay -< output)
+  returnA -< output
+```
+
+`mix` adds the input to half of the delayed output. `delay` holds 0.3 seconds of audio, initially filled with silence. A sound comes back after 0.3 seconds at half its amplitude, then after 0.6 seconds at a quarter, and so on. The positive delay breaks the instantaneous dependency: the network can produce a sample before it needs that sample back.
+
+`output` is used before it is bound, so `rec` feeds it back. It is also the result, so the output wire is copied: one copy goes to the listener and the other to the delay. The source names these connections without managing an audio buffer or rearranging tuples.
+
+### One network, audio and a diagram
+
+For audio, the supplied arrows are Yampa signal functions wrapped in `Arr`. The wrapper lets SMC use their `Arrow` and `ArrowLoop` instances, and `proc` compiles the term back into a computation:
+
+```haskell
+echo :: Double -> Double -> SF Double Double
+echo seconds gain =
+  unArr (echoWith (Arr (arr (\(dry, wet) -> dry + gain * wet)))
+                 (Arr (delay seconds 0)))
+```
+
+For the picture, the supplied arrows are boxes in `SVG`. The same `echoWith` draws their connections, including the feedback wire:
+
+```haskell
+echoPicture =
+  render (echoWith @(S '[Wire "audio"])
+    (node "mix: dry + 0.5 wet")
+    (node "delay: 0.3 s"))
+```
+
+The example plays a short arpeggio through this network. Listen to the [dry tune](https://sjoerdvisscher.github.io/proarrow/audio/dry.wav), then the [tune with echo](https://sjoerdvisscher.github.io/proarrow/audio/echo.wav).
+
+To render the files locally, run from the repository root:
+
+```sh
+cabal run smc-audio -- /tmp/proarrow-audio
+```
+
+Play `dry.wav`, then `echo.wav` from that directory to hear the repeating echoes. Both files contain five seconds of mono audio at 44,100 Hz; the tune stops after two seconds, leaving time for the echo to fade. The command also writes `echo.svg`.
+
+The complete example is [tools/smc-audio/SmcAudio.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/tools/smc-audio/SmcAudio.hs), with the renderer and usage instructions beside it.
 
 ## Traced categories and recursive `do`
 
@@ -112,7 +160,9 @@ flipExp :: (x ~~> (m ~~> a)) ~> (m ~~> (x ~~> a))
 flipExp = toSMC @(F x :-> F m :-> F a) @(F m :-> F x :-> F a) \f -> lam \m -> lam \x -> f ! x ! m
 ```
 
-The objects the exponentials need are found from the type annotations, so there are no `withObExp` calls to write.
+SMC can alo be used as a language for cartesian closed categories: `PROD k` is the same category as `k` except with products as its tensor 
+operation, so using SMC in this category automatically gives you this language. `Proarrow.Tools.CCC` does exactly this, its exported functions
+are SMC's wrapped in PROD.
 
 ## Copying and discarding
 
@@ -123,22 +173,19 @@ A variable used twice is copied, which needs its type to be a cocommutative como
 one = toSMC @I @(F m :-> I) \u -> lam (const u)
 
 -- give a copy of the environment to each side
-l ** r = toSMC @(F x1 :** F y1) @(F m :-> F x2 :** F y2) \xy -> SMC.do
-  let l' = lift @(F x1) @(F m :-> F x2) l
-      r' = lift @(F y1) @(F m :-> F y2) r
-  (x, y) <- xy
-  lam \i -> l' x ! i ** r' y ! i
+l ** r = toSMC @(F x1 :** F y1) @(F m :-> F x2 :** F y2) \(x, y) ->
+  lam \i -> (l -< x) ! i ** (r -< y) ! i
 ```
 
 Copying a variable copies the value it stands for, which is not the same as running the term that made it twice: in relations, say, copying after a relation `h` differs from running `h` on two copies of its input. A `do` bind computes its right hand side once and binds the result to a variable, so `y <- lift h x` followed by `y ** y` copies the value, while a Haskell function that uses its argument twice, given `lift h x`, runs `h` twice.
 
 ## Index notation
 
-When every index type is a special commutative Frobenius algebra, as in a hypergraph category, terms can be written in index notation, as with Einstein summation. Using an index twice copies it, so both uses see the same value. `sumOver` binds an index that is summed over, `delta` says two wires carry the same value, and `*^` multiplies a term by a scalar, a term of type `I`. A summed index that the term also returns is an output index, so matrix multiplication is:
+When every index type is a special commutative Frobenius algebra, as in a hypergraph category, terms can be written in index notation, as with [Einstein summation](Einsum-and-hypergraph-categories). Using an index twice copies it, so both uses see the same value. `sumOver` binds an index that is summed over, `delta` says two wires carry the same value, and `*^` multiplies a term by a scalar, a term of type `I`. A summed index that the term also returns is an output index, so matrix multiplication is:
 
 ```haskell
 matMulT f g = toSMC @(F a) @(F c) \i -> sumOver \k -> sumOver \j ->
-  delta (lift f i) j *^ delta (lift g j) k *^ k
+  delta (f -< i) j *^ delta (g -< j) k *^ k
 ```
 
 In matrices this is the product, in relations the sum is "there is" and the product is composition of relations, and in the diagram categories it draws the tensor network. The tests are in [test/Props/SMC.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/test/Props/SMC.hs).
@@ -202,19 +249,21 @@ A process with two channels is a par: `a :## b` in a term's type and `Par a b` i
 
 ## Additives
 
-The additives are the product, whose two alternatives share their inputs and only one of which will be used, and the coproduct, taken apart by case analysis. A variable that several alternatives use is shared, not copied, and one that an alternative does not use is discarded there. `with s t` pairs two terms, and `caseOf x f g` takes the coproduct `x` apart, with a function for each branch that receives the contents of its alternative through a pattern. Distributivity itself is a case analysis where both branches use `a`:
+The additives are the product, whose two alternatives share their inputs and only one of which will be used, and the coproduct, taken apart by case analysis. A variable that several alternatives use is shared, not copied, and one that an alternative does not use is discarded there. `with s t` pairs two terms, and `caseOf x f g` takes the coproduct `x` apart, with a function for each branch that receives the contents of its alternative through a pattern. With `RebindableSyntax` enabled, `caseOf` can be written with `if-then-else`. Distributivity itself is a case analysis where both branches use `a`:
 
 ```haskell
 distT :: a ** (b || c) ~> (a ** b) || (a ** c)
 distT = toSMC @(F a :** (F b :|| F c)) \(a, bc) ->
-  caseOf bc (\b -> inl (a ** b)) (\c -> inr (a ** c))
+  if bc
+    then \b -> inl (a ** b)
+    else \c -> inr (a ** c)
 ```
 
-With `with`, one alternative keeps the pair and the other takes it apart and swaps it:
+With `with`, one alternative keeps the pair and the other swaps it, without requiring `a` and `b` to be `Comonoid`s:
 
 ```haskell
 bothWaysT :: a ** b ~> (a ** b) && (b ** a)
-bothWaysT = toSMC @(F a :** F b) \p -> with p (split p \x y -> y ** x)
+bothWaysT = toSMC @(F a :** F b) \(a, b) -> (a ** b) `with` (b ** a)
 ```
 
 `exl` and `exr` project out of a product, `inl` and `inr` inject into a coproduct, and the units `Top` and `Zero` have `absorb` and `absurd`.

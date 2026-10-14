@@ -3,7 +3,7 @@ In a dialogue category every object A has a dual A<sup>\*</sup>, and a morphism 
 - the **category** itself, with morphisms built from the structure of a dialogue category, which is a symmetric monoidal category with a tensorial negation; a *-autonomous category is one whose negation is an involution;
 - **CP**, Wadler's process calculus from [*Propositions as Sessions*](https://homepages.inf.ed.ac.uk/wadler/papers/propositions-as-sessions/propositions-as-sessions-jfp-old.pdf), where a type is a protocol and a process has a channel for each session;
 - the **μμ̃-calculus** of Curien and Herbelin, the core of what is now called System L, with producers, consumers and commands;
-- **SMC**, the Haskell terms of `Proarrow.Tools.SMC`, described in [Linear terms for monoidal categories](Linear-terms-for-monoidal-categories).
+- **SMC**, the Haskell terms of `Proarrow.Tools.SMC`, described in [Programming with monoidal categories](Programming-with-monoidal-categories).
 
 The μμ̃ notation below is the classical, linear one with pairs. It is two-sided: a term `t` producing an `A` is typed `Γ ⊢ t : A | Δ`, with its inputs `Γ` and its outputs `Δ` around it, and a coterm `e` consuming an `A` is typed `Γ | e : A ⊢ Δ`, with the `A` on the left. Presentations of System L differ in the details, some are one-sided, and the polarised versions add shifts. SMC is polarised, and the section on call by push value at the end says what the shift adds; the dictionary and the examples work without it.
 
