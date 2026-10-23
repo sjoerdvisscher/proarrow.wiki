@@ -4,6 +4,8 @@ A term records in its type which variables it uses. Using a variable once is a w
 
 The same program can be interpreted in different categories. This page starts with a Toffoli circuit run as matrices, ZX diagrams and string diagrams, then uses feedback to make an audible echo with Yampa and to compose morphisms in the Int construction. Further structure adds functions in closed categories, duals in compact closed categories, inputs and outputs in dialogue categories, sessions, and the additives.
 
+Two further worked examples develop this approach: [A clocked digital circuit](A-clocked-digital-circuit) follows a counter from feedback and registers to simulation and Verilog; [From a build pipeline to a parallel schedule](From-a-build-pipeline-to-a-parallel-schedule) reads one dependency graph into sequential and concurrent builds, with diagrams and measured timelines.
+
 The design follows Jean-Philippe Bernardy and Arnaud Spiwack, [*Evaluating Linear Functions to Symmetric Monoidal Categories*](https://arxiv.org/abs/2103.06195) (Haskell Symposium 2021): their ports are SMC's terms, `encode` is `lift`, `decode` is `toSMC`, and their `!:` is `**`. SMC records only the variables a term uses, rather than the whole surrounding context, so combining terms connects those wires, with copying where a variable is shared.
 
 ## The Toffoli gate
