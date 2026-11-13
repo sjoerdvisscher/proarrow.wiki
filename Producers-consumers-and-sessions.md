@@ -18,7 +18,7 @@ The μμ̃ notation below is the classical, linear one with pairs. It is two-sid
 | connect the two | counit A<sup>\*</sup> ⊗ A → ⊥ | `νx.(P \| Q)` | `⟨t \| e⟩` | `t \|> k` |
 | name an input, giving a consumer | transpose (`linDist`) | a channel | `μ̃x.c` | `cont \x -> c` |
 | name an output, giving a computation | transpose, into A<sup>\*\*</sup> | a channel | `μα.c` | `cont \k -> c`, of type `Up a` |
-| make a pair | f ⊗ g | `x[y].(P \| Q)` | `(t, u)` | `t ** u` |
+| make a pair | f ⊗ g | `x[y].(P \| Q)` | `(t, u)` | `(t, u)` |
 | take a pair apart | the structure maps | `x(y).P` | `μ̃(x, y).c` | the pattern `(x, y)` |
 | name two outputs at once | transpose | `x(y).P` | `μ(α, β).c` | `cont \(ka, kb) -> c` |
 | two consumers as one consumer of the par | `doubleNegInv` on A<sup>\*</sup> ⊗ B<sup>\*</sup> | `x[y].(P \| Q)` | the pair `(e, e')` | `ret (ka, kb)` |
@@ -51,7 +51,7 @@ x(u).y[v].(x ↔ v | u ↔ y)        ⊢ x : A⊥ ⅋ B⊥, y : B ⊗ A
 **SMC.** The input pattern is the `μ̃(a, b)`, and the result of the body goes to the output that μμ̃ calls `α`:
 
 ```haskell
-swapT = toSMC @(F a :** F b) \(a, b) -> b ** a
+swapT = toSMC @(F a :** F b) \(a, b) -> (b, a)
 ```
 
 An SMC function is a μμ̃ command with one input variable and one output covariable left implicit. That makes it look like an ordinary functional program, and the classical part only shows when a consumer is named explicitly.
@@ -89,10 +89,12 @@ deal   = μρ.⟨buy(ρ) | sell⟩                      : Receipt
 type Buy = F Name :** F Credit :** Not (F Receipt)
 type Sell = Not Buy
 
-buyer r = put "tea" ** put 1234 ** r
+buyer r = toTerm (put "tea", put 1234, r)
 seller = piece $ toSMC \() -> cont \(name, credit, toBuyer) -> compute (name ** credit) |> toBuyer
 deal = toSMC @I @(Up (F Receipt)) \() -> cont \r -> buyer r |> seller
 ```
+
+`put "tea"` and `put 1234` are constant arrows from the monoidal unit, so they can be used directly in the tuple. `toTerm` converts that tuple into a concrete term of type `Buy` for `|>`.
 
 `cont \r -> …` is `μρ`, `cont \(name, credit, toBuyer) -> …` is `μ̃(n, (c, κ))`, and `|>` is the angle brackets. The only extra is compiling the seller on its own, as a piece with no inputs that `piece` lifts into any other term. One thing is more honest than in μμ̃: the deal has type `Up (F Receipt)`, a computation that produces the receipt once it is told where the receipt should go, not a receipt. The tests run it by handing it a continuation.
 
@@ -171,6 +173,8 @@ The dictionary above is about the two sides, producers and consumers. SMC's type
 | `λx.M`, `V'M` | | `lam`, `!` | `curry`, `apply` |
 
 A value is a term of a positive type and a computation is a term of an `Up`. `ret` turns a value into the computation that produces it, and a `do` bind of a computation runs it, with the rest of the block, which must be negative, as what happens next. That is where the terms get an evaluation order, which a symmetric monoidal category does not have by itself. `thunk` and `force` change the polarity and nothing else: `Dn n` stands for the same object as `n`, so on the morphism both are the identity, as they are in every model of CBPV given by a monad. What they decide is whether a bind runs the term: `t <- thunk m` names the computation, `() <- force t` runs it. A computation of a computation, `Up (Not a)`, is not the same as `Not a`, just as `m (m a)` is not `m a` for a monad; what exists is the map running it into one, `tripleNeg`, the `join` of the `¬¬` monad, which CBPV writes `M to x. force x`.
+
+A tuple can name computations together without running them. For example, `(first, second) <- (act_ a, act_ b)` binds two computations as the components of a tensor; `() <- second` followed by `() <- first` runs their effects in the opposite order.
 
 The two dictionaries meet in the targets. Over the Kleisli category of the continuation monad, which is *-autonomous, `Up a` is isomorphic to `a` through `classical`, every term is a computation, and the polarity collapses into the two-sided picture above. Over pure functions with `IO ()` as the answer object (`Proarrow.Category.Instance.Cps`), `Up a` is `(a -> IO ()) -> IO ()`, a different type from `a`, the morphisms are pure, and the effects happen exactly at the binds. [test/Examples/Cbpv.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/test/Examples/Cbpv.hs) runs the same programs there: two actions made in one order and run in the other, a computation stored with `thunk`, copied and run twice, a computation that is made and dropped and so never happens, and a function whose effect happens at each application.
 

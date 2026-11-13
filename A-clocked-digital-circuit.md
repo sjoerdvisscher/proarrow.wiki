@@ -17,12 +17,12 @@ counter :: Bit ** Bit ~> Word4
 counter =
   toSMC @(F Bit :** F Bit) @(F Word4) \(enable, reset) -> SMC.do
     rec count <- register4 0 -<
-          (mux4 -< (reset, zero4 -< unit,
+          (mux4 -< (reset, zero4,
             mux4 -< (enable, increment -< count, count)))
     returnA -< count
 ```
 
-`mux4` is the four-bit multiplexer shown in the diagram: it chooses its second input when its first is true, and its third otherwise. `increment` adds one, `zero4 -< unit` supplies the zero word, and `register4 0` is the box labeled `D4 (0)`. The types `Bit` and `Word4` correspond to the b₁ and b₄ wires.
+`mux4` is the four-bit multiplexer shown in the diagram: it chooses its second input when its first is true, and its third otherwise. `increment` adds one, `zero4` supplies the zero word, and `register4 0` is the box labeled `D4 (0)`. The arrow `zero4 :: Empty ~> Word4` is a constant: `Empty` is the monoidal unit, so `zero4` can appear directly in the tuple of inputs. The types `Bit` and `Word4` correspond to the b₁ and b₄ wires.
 
 The `rec` binding lets the expression use `count` as its own input. Each occurrence refers to the same register output. Sharing that variable introduces fan-out; it does not instantiate another register. The diagram above interprets the components as named boxes in `SVG`.
 

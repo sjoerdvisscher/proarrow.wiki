@@ -1,4 +1,4 @@
-`Proarrow.Tools.SMC` lets you program with named wires in any symmetric monoidal category. Ordinary Haskell functions, tuple patterns and `do` blocks describe how existing morphisms connect. The notation mirrors Haskell's arrow notation, but works beyond the `Arrow` interface: the wires can be qubits, audio signals, matrix indices or objects of another category.
+`Proarrow.Tools.SMC` lets you program with named wires in any symmetric monoidal category. Ordinary Haskell functions, tuples and `do` blocks describe how existing morphisms connect. The notation mirrors Haskell's arrow notation, but works beyond the `Arrow` interface: the wires can be qubits, audio signals, matrix indices or objects of another category.
 
 A term records in its type which variables it uses. Using a variable once is a wire; using it twice copies it, and leaving it unused discards it. The types ask for copying and discarding on that object's type where they are needed. Variables can be reused or left unused when the category permits it, without requiring every object to support those operations.
 
@@ -34,13 +34,13 @@ toffoliWith (Gates h t t' controlledNot) = toSMC @(F q :** F q :** F q) @(F q :*
   (b2, x4) <- cnot b1 (t' -< x3)
   (b3, a3) <- cnot b2 (t -< a2)
   (b4, a4) <- cnot (t -< b3) (t' -< a3)
-  a4 ** b4 ** (h -< t -< x4)
+  (a4, b4, h -< t -< x4)
   where
     cnot :: (Merge g1 g2) => Term d g1 (F q) -> Term d g2 (F q) -> Term d (Union g1 g2) (F (q ** q))
     cnot c x = controlledNot -< (c, x)
 ```
 
-`-<` applies a morphism to a term or tuple of terms, mirroring Haskell's arrow notation: `h -< x0` applies the Hadamard gate, and `controlledNot -< (c, x)` applies a controlled-not to two qubits. `**` puts two terms side by side, and `toSMC` turns the whole function into a morphism from three qubits to three qubits. The `do` block is `Proarrow.Tools.SMC`'s own, used with `QualifiedDo` (`import Proarrow.Tools.SMC qualified as SMC`): each bind takes a pair apart with a pattern, which can be nested, and binds the halves as new variables. A controlled-not returns its two qubits as a pair, so each bind gives them new names: `a0`, `a1`, … are the first qubit at successive steps, and `b0`, `b1`, … and `x0`, `x1`, … the other two.
+`-<` applies a morphism to a term or tuple of terms, mirroring Haskell's arrow notation: `h -< x0` applies the Hadamard gate, and `controlledNot -< (c, x)` applies a controlled-not to two qubits. The final tuple puts its three components side by side, and `toSMC` turns the whole function into a morphism from three qubits to three qubits. The `do` block is `Proarrow.Tools.SMC`'s own, used with `QualifiedDo` (`import Proarrow.Tools.SMC qualified as SMC`): each bind takes a pair apart with a pattern, which can be nested, and binds the halves as new variables. A controlled-not returns its two qubits as a pair, so each bind gives them new names: `a0`, `a1`, … are the first qubit at successive steps, and `b0`, `b1`, … and `x0`, `x1`, … the other two.
 
 ### One term, three categories
 
@@ -68,6 +68,24 @@ The controlled-not copies the control with a point (`comult`) and joins the copy
 The diagram is the term, drawn as the term builds it. Between two gates the wires are ordered by when their variables were introduced, oldest on the left. The two qubits coming out of a controlled-not are new variables, so they continue on the right, and the qubit the gate did not touch moves left to make room. The few crossings in the picture are those moves: each is a swap the term performs.
 
 The complete example is [test/Examples/Toffoli.hs](https://github.com/sjoerdvisscher/proarrow/blob/main/proarrow/test/Examples/Toffoli.hs).
+
+## Tuples and constants
+
+Tuple values build tensors of their components, so a swap can be written directly as:
+
+```haskell
+swapT = toSMC @(F a :** F b) \(x, y) -> (y, x)
+```
+
+The components can themselves be variables, constants or nested tuples. `()` stands for the monoidal unit and uses no variables. Tuples of three to six components stand for pairs nested to the left: `(x, y, z)` has the shape `((x, y), z)`, matching the syntax `a :** b :** c`.
+
+A constant is an arrow `c :: Unit ~> b`. It can appear alongside a variable in `f -< (x, c)`, or in a tuple returned by a binder, such as `(x, c, ())`. It needs no input wires, so there is no need to write `c -< ()`; that remains an explicit way to make the corresponding term.
+
+Tuples also work on the right of a bind: `(y, z) <- (f -< x, c)` connects the two components side by side and names their results. This works inside `rec` too, as the Int construction below shows. A tuple on the right of a bind must contain at least one term or arrow. For effectful arrows compiled with `proc`, the components run from left to right.
+
+Each occurrence of a constant runs it independently. `y <- c` computes it once; returning `(y, y)` then copies its result, requiring copying on the result type. The same distinction applies to other terms, as described under copying and discarding below.
+
+`SMC.**` remains available for combining two concrete terms. It gives their types directly when inference needs help; tuple notation converts its components first. Operations that take concrete terms, such as `with` and `|>`, still use this explicit form in the examples below.
 
 ## Signal processing with Yampa
 
@@ -133,11 +151,11 @@ Int @bp @bm @cp @cm f . Int @ap @am g =
     let g' = lift @(F ap :** F bm) @(F am :** F bp) g
         f' = lift @(F bp :** F cm) @(F bm :** F cp) f
     (ap, cm) <- x
-    rec ((am, bp), (bm, cp)) <- g' (ap ** bm) ** f' (bp ** cm)
-    am ** cp
+    rec ((am, bp), (bm, cp)) <- (g' (ap, bm), f' (bp, cm))
+    (am, cp)
 ```
 
-`g` and `f` run side by side. `g` needs `bm`, which only `f` produces, and `f` needs `bp`, which only `g` produces. Both are used in the `rec` statement before its pattern binds them, so both are fed back, and `am` and `cp` go on to the result.
+The tuple on the right of the bind runs `g` and `f` side by side. `g` needs `bm`, which only `f` produces, and `f` needs `bp`, which only `g` produces. Both are used in the `rec` statement before its pattern binds them, so both are fed back, and `am` and `cp` go on to the result.
 
 The picture is this composition over string diagrams, which are traced too: each fed back wire loops round the side of the diagram it is nearest to. It is `render` of `Int f . Int g`, with `f` and `g` two boxes:
 
@@ -176,10 +194,10 @@ one = toSMC @I @(F m :-> I) \u -> lam (const u)
 
 -- give a copy of the environment to each side
 l ** r = toSMC @(F x1 :** F y1) @(F m :-> F x2 :** F y2) \(x, y) ->
-  lam \i -> (l -< x) ! i ** (r -< y) ! i
+  lam \i -> ((l -< x) ! i, (r -< y) ! i)
 ```
 
-Copying a variable copies the value it stands for, which is not the same as running the term that made it twice: in relations, say, copying after a relation `h` differs from running `h` on two copies of its input. A `do` bind computes its right hand side once and binds the result to a variable, so `y <- lift h x` followed by `y ** y` copies the value, while a Haskell function that uses its argument twice, given `lift h x`, runs `h` twice.
+Copying a variable copies the value it stands for, which is not the same as running the term that made it twice: in relations, say, copying after a relation `h` differs from running `h` on two copies of its input. A `do` bind computes its right hand side once and binds the result to a variable, so `y <- lift h x` followed by `(y, y)` copies the value, while a Haskell function that uses its argument twice, given `lift h x`, runs `h` twice.
 
 ## Index notation
 
@@ -214,7 +232,7 @@ The same two operations give a trace in any compact closed category, without a t
 loopCC :: (a ** u ~> b ** u) -> a ~> b
 loopCC h = toSMC @(F a) \a -> SMC.do
   (u, u') <- produce
-  (b, v) <- lift @(F a :** F u) @(F b :** F u) h (a ** u)
+  (b, v) <- lift @(F a :** F u) @(F b :** F u) h (a, u)
   () <- annihilate u' v
   b
 ```
@@ -239,11 +257,13 @@ type Sell = Not Buy
 
 piece p = lift @I p unit   -- a separately compiled process with no inputs
 
-buyer r = put "tea" ** put 1234 ** r
+buyer r = toTerm (put "tea", put 1234, r)
 seller = piece $ toSMC \() -> cont \(name, credit, toBuyer) -> compute (name ** credit) |> toBuyer
 
 deal = toSMC @I @(Up (F Receipt)) \() -> cont \r -> buyer r |> seller
 ```
+
+`put "tea"` and `put 1234` are constant arrows from the unit. `toTerm` converts their tuple with `r` into a concrete term of the session type `Buy`.
 
 Receiving a message is taking a tensor apart, and replying is sending into a consumer that came with the order. The buyer passes on where its receipt should go, `r`, and the seller sends the receipt there. The session of the seller is the dual of the buyer's, so the two meet in one `|>`, and `cont \r` makes the deal a computation that produces the receipt that ends up in `r`. Run in Linear Haskell functions with a continuation for the receipt, `deal` gives `"tea, paid with 1234"`.
 
